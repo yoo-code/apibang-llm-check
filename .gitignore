@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.log
+.DS_Store
+/bin/
+/dist/
+/artifacts/
+/tmp/
+coverage.out
+node_modules/
+playwright-report/

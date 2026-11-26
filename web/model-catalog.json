@@ -1,0 +1,711 @@
+{
+  "version": 1,
+  "source": "APIBang bundled public pricing catalog",
+  "source_sha256": "ebfd312db56b4a7ba492cbe14ccb0c0f46746566950572311e7de54a04f57cd0",
+  "models": [
+    {
+      "id": "claude-fable-5",
+      "provider": "Anthropic"
+    },
+    {
+      "id": "claude-fable-5-1",
+      "provider": "Anthropic"
+    },
+    {
+      "id": "claude-haiku-4-5",
+      "provider": "Anthropic"
+    },
+    {
+      "id": "claude-mythos-5",
+      "provider": "Anthropic"
+    },
+    {
+      "id": "claude-mythos-5-1",
+      "provider": "Anthropic"
+    },
+    {
+      "id": "claude-mythos-preview",
+      "provider": "Anthropic"
+    },
+    {
+      "id": "claude-opus-5",
+      "provider": "Anthropic"
+    },
+    {
+      "id": "claude-opus-5-5",
+      "provider": "Anthropic"
+    },
+    {
+      "id": "claude-sonnet-4-5",
+      "provider": "Anthropic"
+    },
+    {
+      "id": "claude-sonnet-4-5-20250929",
+      "provider": "Anthropic"
+    },
+    {
+      "id": "claude-sonnet-4-6",
+      "provider": "Anthropic"
+    },
+    {
+      "id": "claude-sonnet-5",
+      "provider": "Anthropic"
+    },
+    {
+      "id": "claude-sonnet-5-5",
+      "provider": "Anthropic"
+    },
+    {
+      "id": "deepseek-chat",
+      "provider": "DeepSeek"
+    },
+    {
+      "id": "deepseek-flash",
+      "provider": "DeepSeek"
+    },
+    {
+      "id": "deepseek-reasoner",
+      "provider": "DeepSeek"
+    },
+    {
+      "id": "deepseek-v4-flash",
+      "provider": "DeepSeek"
+    },
+    {
+      "id": "deepseek-v4-flash-vision-exp",
+      "provider": "DeepSeek"
+    },
+    {
+      "id": "deepseek-v4-pro",
+      "provider": "DeepSeek"
+    },
+    {
+      "id": "gemini-2.0-flash",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-2.0-flash-lite",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-2.5-computer-use-preview-10-2025",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-2.5-flash",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-2.5-flash-lite",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-2.5-flash-lite-preview-09-2025",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-2.5-flash-preview-09-2025",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-2.5-pro",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-2.5-pro-preview-tts",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-3-flash-preview",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-3-pro-preview",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-3.1-flash-lite",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-3.1-flash-lite-preview",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-3.1-pro-preview",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-3.1-pro-preview-customtools",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-3.5-flash",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-3.5-flash-lite",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-3.6-flash",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-3.7-flash",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-3.8-flash",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-3.8-flash-cyber",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-exp-1114",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-exp-1206",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-flash-latest",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-flash-lite-latest",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-gemma-2-27b-it",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-gemma-2-9b-it",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-omni-1.1-flash",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-omni-1.1-flash-preview",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-omni-flash-preview",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-pro-latest",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-robotics-er-1.5-preview",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-robotics-er-2-preview",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-robotics-er-2-streaming-preview",
+      "provider": "Google"
+    },
+    {
+      "id": "glm-4-32b-0414-128k",
+      "provider": "Z.ai"
+    },
+    {
+      "id": "glm-4.5",
+      "provider": "Z.ai"
+    },
+    {
+      "id": "glm-4.5-air",
+      "provider": "Z.ai"
+    },
+    {
+      "id": "glm-4.5-airx",
+      "provider": "Z.ai"
+    },
+    {
+      "id": "glm-4.5-flash",
+      "provider": "Z.ai"
+    },
+    {
+      "id": "glm-4.5-x",
+      "provider": "Z.ai"
+    },
+    {
+      "id": "glm-4.5v",
+      "provider": "Z.ai"
+    },
+    {
+      "id": "glm-4.6",
+      "provider": "Z.ai"
+    },
+    {
+      "id": "glm-4.7",
+      "provider": "Z.ai"
+    },
+    {
+      "id": "glm-4.7-flash",
+      "provider": "Z.ai"
+    },
+    {
+      "id": "glm-5",
+      "provider": "Z.ai"
+    },
+    {
+      "id": "glm-5-code",
+      "provider": "Z.ai"
+    },
+    {
+      "id": "glm-5.1",
+      "provider": "Z.ai"
+    },
+    {
+      "id": "glm-5.2",
+      "provider": "Z.ai"
+    },
+    {
+      "id": "glm-5.3",
+      "provider": "Z.ai"
+    },
+    {
+      "id": "glm-5.3-flash",
+      "provider": "Z.ai"
+    },
+    {
+      "id": "gpt-5.5",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5.5-2026-04-23",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5.5-cyber",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5.5-pro",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5.5-pro-2026-04-23",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5.6-cyber",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5.6-luna",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5.6-sol",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5.6-terra",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-6-astra",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-6-luna",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-6-sol",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-6.1-sol",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "grok-4.20",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-4.20-0309",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-4.20-0309-non-reasoning",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-4.20-0309-reasoning",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-4.20-beta",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-4.20-beta-0309",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-4.20-beta-0309-non-reasoning",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-4.20-beta-0309-reasoning",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-4.20-beta-latest",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-4.20-beta-latest-non-reasoning",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-4.20-beta-latest-reasoning",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-4.20-beta-non-reasoning",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-4.20-beta-reasoning",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-4.20-experimental-beta-0304",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-4.20-experimental-beta-0304-non-reasoning",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-4.20-experimental-beta-0304-reasoning",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-4.20-experimental-beta-latest",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-4.20-experimental-beta-non-reasoning-latest",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-4.20-experimental-beta-reasoning-latest",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-4.20-multi-agent",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-4.20-multi-agent-0309",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-4.20-multi-agent-beta-0309",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-4.20-multi-agent-beta-latest",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-4.20-multi-agent-experimental-beta-0304",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-4.20-multi-agent-experimental-beta-latest",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-4.20-multi-agent-latest",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-4.20-non-reasoning",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-4.20-non-reasoning-gv2",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-4.20-non-reasoning-latest",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-4.20-reasoning",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-4.20-reasoning-gv2",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-4.20-reasoning-latest",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-4.3",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-4.3-latest",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-4.5",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-4.5-latest",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-4.6",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-4.7",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-build-0.1",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-build-latest",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-code-fast",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-code-fast-1",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-code-fast-1-0825",
+      "provider": "xAI"
+    },
+    {
+      "id": "kimi-k2.5",
+      "provider": "Moonshot"
+    },
+    {
+      "id": "kimi-k2.6",
+      "provider": "Moonshot"
+    },
+    {
+      "id": "kimi-k2.7-code",
+      "provider": "Moonshot"
+    },
+    {
+      "id": "kimi-k3",
+      "provider": "Moonshot"
+    },
+    {
+      "id": "minimax-m2",
+      "provider": "MiniMax"
+    },
+    {
+      "id": "minimax-m2.1",
+      "provider": "MiniMax"
+    },
+    {
+      "id": "minimax-m2.1-lightning",
+      "provider": "MiniMax"
+    },
+    {
+      "id": "minimax-m2.5",
+      "provider": "MiniMax"
+    },
+    {
+      "id": "minimax-m2.5-lightning",
+      "provider": "MiniMax"
+    },
+    {
+      "id": "minimax-m3",
+      "provider": "MiniMax"
+    },
+    {
+      "id": "moonshot-v1-128k",
+      "provider": "Moonshot"
+    },
+    {
+      "id": "moonshot-v1-128k-vision-preview",
+      "provider": "Moonshot"
+    },
+    {
+      "id": "moonshot-v1-32k",
+      "provider": "Moonshot"
+    },
+    {
+      "id": "moonshot-v1-32k-vision-preview",
+      "provider": "Moonshot"
+    },
+    {
+      "id": "moonshot-v1-8k",
+      "provider": "Moonshot"
+    },
+    {
+      "id": "moonshot-v1-8k-vision-preview",
+      "provider": "Moonshot"
+    },
+    {
+      "id": "moonshot-v1-auto",
+      "provider": "Moonshot"
+    },
+    {
+      "id": "o1",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "o1-2024-12-17",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "o1-pro",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "o1-pro-2025-03-19",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "o3",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "o3-2025-04-16",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "o3-deep-research",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "o3-mini",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "o3-mini-2025-01-31",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "o3-pro",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "o3-pro-2025-06-10",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "o4-mini",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "o4-mini-2025-04-16",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "o4-mini-deep-research",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "qwen-coder",
+      "provider": "Qwen"
+    },
+    {
+      "id": "qwen-max",
+      "provider": "Qwen"
+    },
+    {
+      "id": "qwen-plus",
+      "provider": "Qwen"
+    },
+    {
+      "id": "qwen-plus-2025-01-25",
+      "provider": "Qwen"
+    },
+    {
+      "id": "qwen-plus-2025-04-28",
+      "provider": "Qwen"
+    },
+    {
+      "id": "qwen-plus-2025-07-14",
+      "provider": "Qwen"
+    },
+    {
+      "id": "qwen-turbo",
+      "provider": "Qwen"
+    },
+    {
+      "id": "qwen-turbo-2024-11-01",
+      "provider": "Qwen"
+    },
+    {
+      "id": "qwen-turbo-2025-04-28",
+      "provider": "Qwen"
+    },
+    {
+      "id": "qwen-turbo-latest",
+      "provider": "Qwen"
+    },
+    {
+      "id": "qwen3-next-80b-a3b-instruct",
+      "provider": "Qwen"
+    },
+    {
+      "id": "qwen3-next-80b-a3b-thinking",
+      "provider": "Qwen"
+    },
+    {
+      "id": "qwen3-vl-235b-a22b-instruct",
+      "provider": "Qwen"
+    },
+    {
+      "id": "qwen3-vl-235b-a22b-thinking",
+      "provider": "Qwen"
+    },
+    {
+      "id": "qwen3-vl-32b-instruct",
+      "provider": "Qwen"
+    },
+    {
+      "id": "qwen3-vl-32b-thinking",
+      "provider": "Qwen"
+    },
+    {
+      "id": "qwen3.7-max",
+      "provider": "Qwen"
+    },
+    {
+      "id": "qwen3.8-flash",
+      "provider": "Qwen"
+    },
+    {
+      "id": "qwen3.8-max",
+      "provider": "Qwen"
+    },
+    {
+      "id": "qwen3.8-omni-flash",
+      "provider": "Qwen"
+    }
+  ]
+}

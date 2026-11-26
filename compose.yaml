@@ -1,0 +1,15 @@
+services:
+  llm-check:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      LLM_CHECK_TOKEN: ${LLM_CHECK_TOKEN:?Set a random token with at least 24 characters}
+      LLM_CHECK_ALLOW_FAKE_IP: ${LLM_CHECK_ALLOW_FAKE_IP:-false}
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
