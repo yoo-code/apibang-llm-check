@@ -142,7 +142,7 @@ func (d *Detector) Check(ctx context.Context, request Request) (Result, error) {
 	switch r.Mode {
 	case Connectivity:
 		result.Scope = "connectivity"
-		result.TestVersion = "connectivity-v1"
+		result.TestVersion = "connectivity-v2"
 		runErr = checker.CheckConnectivity(ctx, in)
 		result.Status = "passed"
 		status := "pass"

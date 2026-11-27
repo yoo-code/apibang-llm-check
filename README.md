@@ -95,8 +95,10 @@ result, err := checker.Check(ctx, detector.Request{
 | 模式 | 行为 | 评分含义 |
 | --- | --- | --- |
 | `authenticity` | 一次执行协议能力检查与公开指纹比对，合并证据 | 单一总分：协议 40% + 指纹 60% |
-| `connectivity` | 一次带随机挑战的轻量请求 | 不产生评分 |
+| `connectivity` | 一次带随机挑战的流式请求，校验回复与正常结束事件 | 不产生评分 |
 | `pelican` | 让模型绘制“鹈鹕骑自行车”，预览生成图片 | 不参与真实性评分 |
+
+连通测试在 Responses、Chat Completions 和 Anthropic Messages 协议下均使用 `stream: true`，支持只接受流式请求的上游；缺少结束事件、流内报错或未返回挑战回复均判为失败。完整模型检测仍保留独立的非流式协议能力检查。
 
 默认是 `authenticity`。旧版 `adaptive`、`protocol`、`fingerprint` 参数兼容映射到统一模型检测，不再提供单独的协议或指纹模式。报告保留 `protocol_status`、`fingerprint_status` 及每项 `category`，便于判断问题来自哪类证据。
 

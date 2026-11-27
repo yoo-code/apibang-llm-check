@@ -186,11 +186,18 @@ func TestGeneralFingerprintUnsupportedAndErrorBudgets(t *testing.T) {
 			w.WriteHeader(502)
 			return
 		}
-		var body struct{ Messages []struct{ Content string } }
+		var body struct {
+			Stream   bool
+			Messages []struct{ Content string }
+		}
 		json.NewDecoder(r.Body).Decode(&body)
+		if !body.Stream || r.Header.Get("Accept") != "text/event-stream" {
+			t.Error("connectivity fallback must stream")
+		}
 		prompt := body.Messages[0].Content
 		marker := strings.TrimSuffix(strings.TrimPrefix(prompt, "Reply with exactly "), " and no other text.")
-		json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": map[string]any{"content": marker}}}})
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprint(w, renderConnectivityFixture(connectivityChat, marker))
 	}))
 	defer server.Close()
 	c := NativeModelAuthenticityChecker{Client: server.Client(), RequestTimeout: time.Second}

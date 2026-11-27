@@ -1774,7 +1774,8 @@ func TestNativeConnectivityProbeUsesShortACK(t *testing.T) {
 			t.Fatalf("unexpected connectivity request: %s %s", r.Method, r.URL.Path)
 		}
 		var request struct {
-			MaxTokens int `json:"max_tokens"`
+			MaxTokens int  `json:"max_tokens"`
+			Stream    bool `json:"stream"`
 			Messages  []struct {
 				Content string `json:"content"`
 			} `json:"messages"`
@@ -1783,13 +1784,11 @@ func TestNativeConnectivityProbeUsesShortACK(t *testing.T) {
 			t.Fatal(err)
 		}
 		fields := strings.Fields(request.Messages[0].Content)
-		if request.MaxTokens != 16 || len(fields) < 4 || !strings.HasPrefix(fields[3], "ACK-") {
+		if !request.Stream || r.Header.Get("Accept") != "text/event-stream" || request.MaxTokens != 16 || len(fields) < 4 || !strings.HasPrefix(fields[3], "ACK-") {
 			t.Fatalf("unexpected ACK payload: %#v", request)
 		}
-		_ = json.NewEncoder(w).Encode(map[string]any{
-			"id": "chatcmpl-ack", "object": "chat.completion", "model": "gpt-test",
-			"choices": []any{map[string]any{"message": map[string]any{"role": "assistant", "content": fields[3]}}},
-		})
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprintf(w, "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":%q},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n", fields[3])
 	}))
 	defer server.Close()
 

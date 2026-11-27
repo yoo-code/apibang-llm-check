@@ -18,42 +18,75 @@ import (
 
 func TestConnectivityAcrossProtocols(t *testing.T) {
 	for _, protocol := range []Protocol{OpenAIChat, OpenAIResponses, AnthropicMessages} {
-		t.Run(string(protocol), func(t *testing.T) {
-			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				var p map[string]any
-				_ = json.NewDecoder(r.Body).Decode(&p)
-				raw, _ := json.Marshal(p)
-				nonce := regexp.MustCompile(`ACK-[a-zA-Z0-9]+`).FindString(string(raw))
-				if nonce == "" {
-					t.Error("missing challenge")
+		for _, outcome := range []string{"success", "truncated", "error_event"} {
+			t.Run(string(protocol)+"/"+outcome, func(t *testing.T) {
+				server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					var p map[string]any
+					if err := json.NewDecoder(r.Body).Decode(&p); err != nil {
+						t.Error(err)
+						w.WriteHeader(400)
+						return
+					}
+					// Reproduce providers that reject synchronous/non-streaming calls.
+					if p["stream"] != true || r.Header.Get("Accept") != "text/event-stream" {
+						http.Error(w, "only streaming requests are supported", 400)
+						return
+					}
+					raw, _ := json.Marshal(p)
+					nonce := regexp.MustCompile(`ACK-[a-zA-Z0-9]+`).FindString(string(raw))
+					if nonce == "" {
+						t.Error("missing challenge")
+					}
+					w.Header().Set("Content-Type", "text/event-stream")
+					switch protocol {
+					case AnthropicMessages:
+						if r.URL.Path != "/v1/messages" || r.Header.Get("x-api-key") != "test-secret" {
+							t.Error("wrong messages transport")
+						}
+						fmt.Fprintf(w, "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"delta\":{\"type\":\"text_delta\",\"text\":%q}}\n\n", nonce)
+						if outcome != "truncated" {
+							fmt.Fprint(w, "event: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\"}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n")
+						}
+					case OpenAIResponses:
+						if r.URL.Path != "/v1/responses" || r.Header.Get("Authorization") != "Bearer test-secret" {
+							t.Error("wrong responses transport")
+						}
+						fmt.Fprintf(w, "data: {\"type\":\"response.output_text.delta\",\"delta\":%q}\n\n", nonce)
+						if outcome != "truncated" {
+							fmt.Fprint(w, "data: {\"type\":\"response.completed\",\"response\":{\"status\":\"completed\"}}\n\n")
+						}
+					default:
+						if r.URL.Path != "/v1/chat/completions" || r.Header.Get("Authorization") != "Bearer test-secret" {
+							t.Error("wrong chat transport")
+						}
+						fmt.Fprintf(w, "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":%q},\"finish_reason\":\"stop\"}]}\n\n", nonce)
+						if outcome != "truncated" {
+							fmt.Fprint(w, "data: [DONE]\n\n")
+						}
+					}
+					if outcome == "error_event" {
+						fmt.Fprint(w, "event: error\ndata: {\"error\":{\"message\":\"test-secret https://private.invalid/account\"}}\n\n")
+					}
+				}))
+				defer server.Close()
+				d := New(Config{AllowPrivate: true})
+				defer d.Close()
+				result, err := d.Check(t.Context(), Request{BaseURL: server.URL, APIKey: "test-secret", Model: "test-model", Protocol: protocol, Mode: Connectivity})
+				wantStatus := "passed"
+				if outcome != "success" {
+					wantStatus = "error"
 				}
-				w.Header().Set("Content-Type", "application/json")
-				switch protocol {
-				case AnthropicMessages:
-					if r.URL.Path != "/v1/messages" || r.Header.Get("x-api-key") != "test-secret" {
-						t.Error("wrong messages transport")
-					}
-					_ = json.NewEncoder(w).Encode(map[string]any{"content": []any{map[string]any{"type": "text", "text": nonce}}})
-				case OpenAIResponses:
-					if r.URL.Path != "/v1/responses" || r.Header.Get("Authorization") != "Bearer test-secret" {
-						t.Error("wrong responses transport")
-					}
-					_ = json.NewEncoder(w).Encode(map[string]any{"id": "resp_test", "object": "response", "status": "completed", "model": "test-model", "output": []any{map[string]any{"type": "message", "role": "assistant", "content": []any{map[string]any{"type": "output_text", "text": nonce}}}}, "usage": map[string]int{"input_tokens": 10, "output_tokens": 10}})
-				default:
-					if r.URL.Path != "/v1/chat/completions" || r.Header.Get("Authorization") != "Bearer test-secret" {
-						t.Error("wrong chat transport")
-					}
-					_ = json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": map[string]any{"content": nonce}}}})
+				if (err != nil) != (outcome != "success") || result.Status != wantStatus || result.Requests != 1 || result.Score != nil || result.IdentityVerified || result.TestVersion != "connectivity-v2" {
+					t.Fatalf("bad result: %+v %v", result, err)
 				}
-			}))
-			defer server.Close()
-			d := New(Config{AllowPrivate: true})
-			defer d.Close()
-			result, err := d.Check(t.Context(), Request{BaseURL: server.URL, APIKey: "test-secret", Model: "test-model", Protocol: protocol, Mode: Connectivity})
-			if err != nil || result.Status != "passed" || result.Requests != 1 || result.Score != nil || result.IdentityVerified {
-				t.Fatalf("bad result: %+v %v", result, err)
-			}
-		})
+				raw, _ := json.Marshal(result)
+				for _, secret := range []string{"test-secret", "private.invalid", server.URL} {
+					if strings.Contains(string(raw), secret) {
+						t.Fatal("connectivity report leaked upstream details")
+					}
+				}
+			})
+		}
 	}
 }
 

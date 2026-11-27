@@ -107,56 +107,6 @@ func (c *NativeModelAuthenticityChecker) CheckDeep(ctx context.Context, input Mo
 	return c.check(ctx, input, true)
 }
 
-func (c *NativeModelAuthenticityChecker) CheckConnectivity(ctx context.Context, input ModelAuthenticityRequest) error {
-	marker := "ACK-" + nativeProbeNonce()[1:9]
-	protocol := nativeAuthenticityRequestProtocol(input)
-	if protocol == GenericProtocolOpenAIResponses {
-		ok, _, err := c.probeOpenAIResponsesBasic(ctx, input, marker)
-		if err != nil {
-			return err
-		}
-		if !ok {
-			return ErrModelAuthenticityContract
-		}
-		return nil
-	}
-	payload := map[string]any{
-		"model": input.Model, "max_tokens": 16, "temperature": 0,
-		"messages": []any{map[string]any{"role": "user", "content": "Reply with exactly " + marker + " and no other text."}},
-	}
-	if protocol == "anthropic" {
-		var response nativeAnthropicResponse
-		status, _, err := c.post(ctx, input, protocol, payload, &response)
-		if err != nil {
-			return err
-		}
-		if status < 200 || status >= 300 {
-			return fmt.Errorf("connectivity probe returned HTTP %d", status)
-		}
-		if strings.TrimSpace(nativeAnthropicText(response)) != marker {
-			return ErrModelAuthenticityContract
-		}
-		return nil
-	}
-
-	var response nativeOpenAIResponse
-	status, _, err := c.post(ctx, input, protocol, payload, &response)
-	if err != nil {
-		return err
-	}
-	if status < 200 || status >= 300 {
-		return fmt.Errorf("connectivity probe returned HTTP %d", status)
-	}
-	text := ""
-	if len(response.Choices) > 0 {
-		text = nativeOpenAIContent(response.Choices[0].Message.Content)
-	}
-	if strings.TrimSpace(text) != marker {
-		return ErrModelAuthenticityContract
-	}
-	return nil
-}
-
 func (c *NativeModelAuthenticityChecker) check(ctx context.Context, input ModelAuthenticityRequest, deep bool) (ModelAuthenticityResult, error) {
 	if strings.TrimSpace(input.Endpoint) == "" || strings.TrimSpace(input.APIKey) == "" || strings.TrimSpace(input.Model) == "" {
 		return ModelAuthenticityResult{}, errors.New("native authenticity check requires endpoint, API key, and model")
