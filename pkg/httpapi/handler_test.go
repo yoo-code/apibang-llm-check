@@ -14,10 +14,14 @@ import (
 type fakeChecker struct {
 	calls            atomic.Int64
 	entered, release chan struct{}
+	received         chan detector.Request
 }
 
 func (f *fakeChecker) Check(ctx context.Context, r detector.Request) (detector.Result, error) {
 	f.calls.Add(1)
+	if f.received != nil {
+		f.received <- r
+	}
 	if f.entered != nil {
 		close(f.entered)
 		select {
@@ -89,5 +93,45 @@ func TestConcurrencyLimitReleasesSlot(t *testing.T) {
 	h.ServeHTTP(w, request("/api/v1/models"))
 	if w.Code != 200 {
 		t.Fatal("slot was not released")
+	}
+}
+
+func TestNativeProtocolAndStrictFlagReachDetector(t *testing.T) {
+	f := &fakeChecker{received: make(chan detector.Request, 1)}
+	h := New(f, Config{})
+	req := httptest.NewRequest("POST", "/api/v1/check", strings.NewReader(`{"base_url":"https://example.com","api_key":"test","model":"gemini-3.8-flash","protocol":"gemini","strict_native":true,"deep_checks":true,"usage_audit":true}`))
+	req.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, req)
+	if w.Code != 200 {
+		t.Fatal(w.Code)
+	}
+	input := <-f.received
+	if input.Protocol != detector.Gemini || !input.StrictNative || !input.DeepChecks || !input.UsageAudit {
+		t.Fatal("native settings lost")
+	}
+}
+
+func TestSupportQueryIsLocalAndNeedsNoUpstreamCredentials(t *testing.T) {
+	f := &fakeChecker{}
+	h := New(f, Config{Token: "private-service-token"})
+	for _, tc := range []struct {
+		url      string
+		want     int
+		contains string
+	}{
+		{"/api/v1/support?model=glm-5.4", 200, `"level":"supported"`},
+		{"/api/v1/support?model=minimax-m3", 200, `"level":"partial"`},
+		{"/api/v1/support?model=unregistered", 200, `"level":"unsupported"`},
+		{"/api/v1/support?model=qwen4-max&protocol=invalid", 400, `error`},
+	} {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest("GET", tc.url, nil))
+		if w.Code != tc.want || !strings.Contains(w.Body.String(), tc.contains) {
+			t.Fatal(w.Code, w.Body.String())
+		}
+	}
+	if f.calls.Load() != 0 {
+		t.Fatal("coverage queried upstream")
 	}
 }

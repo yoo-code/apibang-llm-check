@@ -1,0 +1,110 @@
+[
+  {
+    "id": "deepseek-v4-flash",
+    "family": "deepseek"
+  },
+  {
+    "id": "deepseek-v4-flash-0731",
+    "family": "deepseek"
+  },
+  {
+    "id": "deepseek-v4-pro",
+    "family": "deepseek"
+  },
+  {
+    "id": "deepseek-v4-pro-0813",
+    "family": "deepseek"
+  },
+  {
+    "id": "deepseek-v4.1-flash",
+    "family": "deepseek"
+  },
+  {
+    "id": "deepseek-v4.1-flash-1017",
+    "family": "deepseek"
+  },
+  {
+    "id": "glm-5.3",
+    "family": "glm"
+  },
+  {
+    "id": "glm-5.3-flash",
+    "family": "glm"
+  },
+  {
+    "id": "glm-5.3-flashx",
+    "family": "glm"
+  },
+  {
+    "id": "glm-5.4",
+    "family": "glm"
+  },
+  {
+    "id": "kimi-k3",
+    "family": "kimi"
+  },
+  {
+    "id": "kimi-k3.1-pro",
+    "family": "kimi"
+  },
+  {
+    "id": "kimi-k3.1-pro-highspeed",
+    "family": "kimi"
+  },
+  {
+    "id": "qwen3.8-max",
+    "family": "qwen"
+  },
+  {
+    "id": "qwen3.8-max-0902",
+    "family": "qwen"
+  },
+  {
+    "id": "qwen3.8-27b",
+    "family": "qwen"
+  },
+  {
+    "id": "qwen3.8-flash",
+    "family": "qwen"
+  },
+  {
+    "id": "qwen3.8-omni-flash",
+    "family": "qwen"
+  },
+  {
+    "id": "qwen4-max",
+    "family": "qwen"
+  },
+  {
+    "id": "minimax-m3",
+    "family": "minimax"
+  },
+  {
+    "id": "minimax-m3.1-flash",
+    "family": "minimax"
+  },
+  {
+    "id": "muse-spark-1.2",
+    "family": "muse"
+  },
+  {
+    "id": "muse-spark-1.3",
+    "family": "muse"
+  },
+  {
+    "id": "muse-ember",
+    "family": "muse"
+  },
+  {
+    "id": "muse-wonder",
+    "family": "muse"
+  },
+  {
+    "id": "qwen3.8-2.4t-a95b",
+    "family": "qwen"
+  },
+  {
+    "id": "deepseek-v4-flash-vision-exp",
+    "family": "deepseek"
+  }
+]

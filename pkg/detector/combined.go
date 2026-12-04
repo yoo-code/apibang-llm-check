@@ -8,6 +8,9 @@ import (
 )
 
 func combinedCheck(ctx context.Context, checker *engine.NativeModelAuthenticityChecker, in engine.ModelAuthenticityRequest, budget *budgetTransport, out *Result) error {
+	if proceed, err := nativeGate(ctx, checker, in, out); !proceed {
+		return err
+	}
 	// Reserve part of the overall time limit for fingerprint collection, so a
 	// slow protocol probe cannot silently turn this into a protocol-only run.
 	protocolChecker := *checker
@@ -28,6 +31,12 @@ func combinedCheck(ctx context.Context, checker *engine.NativeModelAuthenticityC
 		fingerprint, fingerprintErr = checker.CheckFingerprint(ctx, in)
 	}
 	mergeEvidence(out, protocol, fingerprint)
+	if out.Support != nil && out.Support.ReferenceModel == "" && out.Status != "error" {
+		out.Status = "unknown"
+		out.Score = nil
+		out.VerdictReason = "reference_missing"
+		out.IdentityStatus = "unsupported"
+	}
 	return errors.Join(protocolErr, fingerprintErr)
 }
 
@@ -39,6 +48,7 @@ func mergeEvidence(out *Result, protocol, fingerprint engine.ModelAuthenticityRe
 	out.TestVersion = "combined-v1/" + p.TestVersion + "/" + f.TestVersion
 	out.ProtocolStatus, out.FingerprintStatus = p.Status, f.Status
 	out.IdentityStatus, out.ReferenceModel = f.IdentityStatus, f.ReferenceModel
+	out.VersionStatus = p.VersionStatus
 	for _, stage := range []struct {
 		category string
 		report   Result

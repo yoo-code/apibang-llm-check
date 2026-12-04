@@ -27,6 +27,7 @@ type ModelAuthenticityRequest struct {
 	RequestID      string `json:"request_id"`
 	Protocol       string `json:"protocol,omitempty"`
 	AuthScheme     string `json:"auth_scheme,omitempty"`
+	DeepChecks     bool   `json:"deep_checks,omitempty"`
 }
 
 type ModelAuthenticityResult struct {

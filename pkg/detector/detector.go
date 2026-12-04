@@ -10,7 +10,6 @@ import (
 	"net/url"
 	"sort"
 	"strings"
-	"sync/atomic"
 	"time"
 	"unicode"
 
@@ -18,7 +17,7 @@ import (
 	"github.com/apibang/apibang-llm-check/internal/transport"
 )
 
-const Version = "0.2.0"
+const Version = "0.8.0"
 
 var ErrRequestBudget = errors.New("upstream request budget exhausted")
 
@@ -38,6 +37,10 @@ func New(c Config) *Detector {
 	if c.FingerprintTimeout <= 0 {
 		c.FingerprintTimeout = 3 * time.Minute
 	}
+	if c.MaxUsageDeduction == 0 {
+		c.MaxUsageDeduction = 20
+	}
+	c.MaxUsageDeduction = max(0, min(100, c.MaxUsageDeduction))
 	if c.MaxRequests <= 0 {
 		c.MaxRequests = 80
 	}
@@ -56,12 +59,22 @@ func normalize(r Request) Request {
 	case "", Adaptive, ProtocolOnly, Fingerprint:
 		r.Mode = Authenticity
 	}
+	if r.StrictNative && r.Mode == Authenticity {
+		if native := modelNativeProtocol(r.Model); native != "" {
+			r.Protocol = native
+		}
+	}
+	if r.Protocol == Auto && modelNativeProtocol(r.Model) != "" {
+		r.Protocol = modelNativeProtocol(r.Model)
+	}
 	if r.Protocol == Auto {
 		m := strings.ToLower(r.Model)
-		for _, p := range []string{"anthropic/", "openai/", "models/"} {
+		for _, p := range []string{"anthropic/", "openai/", "google/", "models/"} {
 			m = strings.TrimPrefix(m, p)
 		}
 		switch {
+		case strings.HasPrefix(m, "gemini-"):
+			r.Protocol = Gemini
 		case strings.HasPrefix(m, "claude-"):
 			r.Protocol = AnthropicMessages
 		case strings.HasPrefix(m, "gpt-"), strings.HasPrefix(m, "o1"), strings.HasPrefix(m, "o3"), strings.HasPrefix(m, "o4"):
@@ -83,9 +96,14 @@ func (d *Detector) validate(r Request, models bool) error {
 		return errors.New("invalid model ID")
 	}
 	switch r.Protocol {
-	case OpenAIChat, OpenAIResponses, AnthropicMessages:
+	case OpenAIChat, OpenAIResponses, AnthropicMessages, Gemini:
 	default:
 		return errors.New("invalid protocol")
+	}
+	if r.Protocol == Gemini && !models {
+		if _, err := engine.GeminiEndpoint(r.BaseURL, r.Model, false); err != nil {
+			return err
+		}
 	}
 	switch r.Mode {
 	case Authenticity, Connectivity, Pelican:
@@ -93,28 +111,6 @@ func (d *Detector) validate(r Request, models bool) error {
 		return errors.New("invalid detection mode")
 	}
 	return nil
-}
-
-type budgetTransport struct {
-	base  http.RoundTripper
-	count atomic.Int64
-	limit int64
-}
-
-func (b *budgetTransport) RoundTrip(r *http.Request) (*http.Response, error) {
-	if err := r.Context().Err(); err != nil {
-		return nil, err
-	}
-	for {
-		n := b.count.Load()
-		if n >= b.limit {
-			return nil, ErrRequestBudget
-		}
-		if b.count.CompareAndSwap(n, n+1) {
-			break
-		}
-	}
-	return b.base.RoundTrip(r)
 }
 
 func (d *Detector) Check(ctx context.Context, request Request) (Result, error) {
@@ -136,8 +132,20 @@ func (d *Detector) Check(ctx context.Context, request Request) (Result, error) {
 	client := *httpClient
 	client.Transport = budget
 	checker := engine.NativeModelAuthenticityChecker{Client: &client, Timeout: d.config.Timeout, RequestTimeout: d.config.RequestTimeout, GeneralFingerprintTimeout: d.config.FingerprintTimeout}
-	in := engine.ModelAuthenticityRequest{Endpoint: r.BaseURL, APIKey: r.APIKey, Model: r.Model, Protocol: string(r.Protocol)}
-	result := Result{Version: Version, Model: r.Model, Protocol: r.Protocol, Mode: r.Mode, StartedAt: start.UTC(), Status: "unknown", IdentityStatus: "unverified", Checks: []Check{}}
+	in := engine.ModelAuthenticityRequest{Endpoint: r.BaseURL, APIKey: r.APIKey, Model: r.Model, Protocol: string(r.Protocol), DeepChecks: r.DeepChecks}
+	result := Result{Version: Version, Model: r.Model, Protocol: r.Protocol, Mode: r.Mode, StrictNative: r.StrictNative, DeepChecks: r.DeepChecks, StartedAt: start.UTC(), Status: "unknown", IdentityStatus: "unverified", Checks: []Check{}}
+	if r.Mode == Authenticity {
+		coverage, err := ModelSupport(r.Model, r.Protocol)
+		if err != nil {
+			return Result{}, err
+		}
+		result.Support = &coverage
+		if coverage.Level == "unsupported" || !coverage.ProtocolSupported {
+			unsupportedResult(&result, coverage)
+			result.DurationMS = time.Since(start).Milliseconds()
+			return result, nil
+		}
+	}
 	var runErr error
 	switch r.Mode {
 	case Connectivity:
@@ -167,11 +175,19 @@ func (d *Detector) Check(ctx context.Context, request Request) (Result, error) {
 	default:
 		runErr = combinedCheck(ctx, &checker, in, budget, &result)
 	}
+	if result.Score != nil {
+		base := *result.Score
+		result.BaseScore = &base
+	}
+	if r.UsageAudit && r.Mode == Authenticity {
+		d.runUsageAudit(ctx, &checker, in, budget, &result, runErr)
+	}
 	result.DurationMS = time.Since(start).Milliseconds()
 	result.Requests = budget.count.Load()
 	if runErr != nil {
 		result.Status = "error"
 		result.Score = nil
+		result.BaseScore = nil
 		result.Error = safeError(runErr)
 		if errors.Is(runErr, context.Canceled) || errors.Is(ctx.Err(), context.Canceled) {
 			result.Status = "cancelled"
@@ -185,6 +201,10 @@ func (d *Detector) Check(ctx context.Context, request Request) (Result, error) {
 }
 
 func safeError(err error) string {
+	var upstream *engine.NativeHTTPError
+	if errors.As(err, &upstream) {
+		return nativeReasonDescription(upstream.Kind)
+	}
 	switch {
 	case errors.Is(err, context.Canceled):
 		return "request cancelled"
@@ -220,6 +240,9 @@ func describe(status string) string {
 
 func summarize(out *Result, raw engine.ModelAuthenticityResult) {
 	out.Status = raw.Status
+	if s, ok := raw.Checks["version_status"].(string); ok {
+		out.VersionStatus = s
+	}
 	out.TestVersion = raw.TestVersion
 	out.Scope = "capability_and_protocol"
 	if raw.Checks["strategy"] == "numeric_fingerprint" {
@@ -246,7 +269,7 @@ func summarize(out *Result, raw engine.ModelAuthenticityResult) {
 			missingReference = true
 		}
 		details := map[string]any{}
-		for _, key := range []string{"status_code", "earned_points", "max_points", "agreement_samples", "used_samples", "probability", "scored", "auxiliary", "model_match", "model_matches", "conclusive"} {
+		for _, key := range []string{"status_code", "earned_points", "max_points", "agreement_samples", "used_samples", "probability", "scored", "auxiliary", "model_match", "model_matches", "conclusive", "cache_rounds", "first_cached_tokens", "second_cached_tokens", "cache_hit", "cached_usage_exposed", "candidate_valid", "usage_positive", "marker_found", "valid_json", "nonce_match", "tool_call_valid", "tool_roundtrip_valid", "signature_present", "reasoning_present", "reasoning_preserved", "envelope_valid", "stream_complete"} {
 			switch v := p.Details[key].(type) {
 			case bool:
 				details[key] = v
@@ -263,6 +286,20 @@ func summarize(out *Result, raw engine.ModelAuthenticityResult) {
 			}
 		}
 		status, description := p.Status, describe(p.Status)
+		if p.Name == "text_reasoning" {
+			description = textReasoningDescription(p.Status, p.Details)
+			appendVersionDetails(details, p.Details)
+			if value, ok := p.Details["thinking_disabled_control"].(string); ok && (value == "accepted" || value == "rejected" || value == "inconclusive") {
+				details["thinking_disabled_control"] = value
+			}
+		}
+		if isVersionCheck(p.Name) {
+			description = versionDescription(p.Name, p.Status, p.Details)
+			appendVersionDetails(details, p.Details)
+		}
+		if p.Name == "gemini_cache_semantics" || p.Name == "text_cache_semantics" {
+			description = geminiCacheDescription(p.Status, p.Details)
+		}
 		if out.Scope == "behavioral_reference" {
 			var reason string
 			status, description, reason = fingerprintPresentation(p.Name, p.Status, raw.Status, p.Details)
@@ -276,13 +313,13 @@ func summarize(out *Result, raw engine.ModelAuthenticityResult) {
 		out.Status = "unknown"
 		out.IdentityStatus = "inconclusive"
 	}
-	if out.Status == "passed" || out.Status == "failed" {
+	if (out.Status == "passed" || out.Status == "failed") && raw.Checks["score_available"] != false {
 		score := raw.Score
 		out.Score = &score
 	}
 }
 
-// Models performs one bounded /v1/models request using the selected auth scheme.
+// Models performs one bounded /v1/models or Gemini /v1beta/models request.
 func (d *Detector) Models(ctx context.Context, request Request) ([]string, error) {
 	r := normalize(request)
 	if err := d.validate(r, true); err != nil {
@@ -298,11 +335,20 @@ func (d *Detector) Models(ctx context.Context, request Request) ([]string, error
 		u.Path += "/v1"
 	}
 	u.Path += "/models"
+	if r.Protocol == Gemini {
+		target, err := engine.GeminiModelsEndpoint(r.BaseURL)
+		if err != nil {
+			return nil, err
+		}
+		u, _ = url.Parse(target)
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
 	if err != nil {
 		return nil, errors.New("invalid request")
 	}
-	if r.Protocol == AnthropicMessages {
+	if r.Protocol == Gemini {
+		req.Header.Set("x-goog-api-key", r.APIKey)
+	} else if r.Protocol == AnthropicMessages {
 		req.Header.Set("x-api-key", r.APIKey)
 		req.Header.Set("anthropic-version", "2023-06-01")
 	} else {
@@ -324,9 +370,25 @@ func (d *Detector) Models(ctx context.Context, request Request) ([]string, error
 		Data []struct {
 			ID string `json:"id"`
 		} `json:"data"`
+		Models []struct {
+			Name    string   `json:"name"`
+			Methods []string `json:"supportedGenerationMethods"`
+		} `json:"models"`
 	}
-	if json.Unmarshal(body, &list) != nil || list.Data == nil {
+	if json.Unmarshal(body, &list) != nil || (r.Protocol != Gemini && list.Data == nil) || (r.Protocol == Gemini && list.Models == nil) {
 		return nil, errors.New("invalid model list format")
+	}
+	if r.Protocol == Gemini {
+		for _, m := range list.Models {
+			for _, method := range m.Methods {
+				if method == "generateContent" {
+					list.Data = append(list.Data, struct {
+						ID string `json:"id"`
+					}{ID: engine.GeminiModelID(m.Name)})
+					break
+				}
+			}
+		}
 	}
 	seen := map[string]bool{}
 	out := []string{}

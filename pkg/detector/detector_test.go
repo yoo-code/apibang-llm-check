@@ -91,17 +91,13 @@ func TestConnectivityAcrossProtocols(t *testing.T) {
 }
 
 func TestUnknownModelNeverPassesIdentity(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(mockChatProtocol))
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { t.Error("unsupported model sent an upstream request") }))
 	defer server.Close()
 	d := New(Config{AllowPrivate: true})
 	defer d.Close()
 	result, err := d.Check(t.Context(), Request{BaseURL: server.URL, APIKey: "test-key", Model: "never-enrolled-model", Protocol: OpenAIChat})
-	if err != nil || result.Status != "unknown" || result.Score != nil || result.IdentityStatus != "unsupported" || result.Requests != 4 || result.ProtocolStatus != "passed" || result.FingerprintStatus != "unknown" {
+	if err != nil || result.Status != "unknown" || result.Score != nil || result.IdentityStatus != "unsupported" || result.Requests != 0 || result.Scope != "unsupported" || result.Support.Level != "unsupported" {
 		t.Fatalf("unsupported model promoted: %+v %v", result, err)
-	}
-	last := result.Checks[len(result.Checks)-1]
-	if last.Status != "unknown" || last.Details["reason"] != "reference_missing" {
-		t.Fatalf("missing reference was not explained: %+v", last)
 	}
 }
 
@@ -145,7 +141,7 @@ func TestCancellationAndBudget(t *testing.T) {
 			ctx, cancel := context.WithCancel(t.Context())
 			defer cancel()
 			go func() { <-started; cancel() }()
-			result, _ := d.Check(ctx, Request{BaseURL: server.URL, APIKey: "test", Model: "test-model", Mode: mode})
+			result, _ := d.Check(ctx, Request{BaseURL: server.URL, APIKey: "test", Model: "hy4", Mode: mode})
 			if result.Status != "cancelled" {
 				t.Fatal(result.Status)
 			}

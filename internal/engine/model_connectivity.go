@@ -11,6 +11,9 @@ import (
 // Availability requires a generated marker and a normal terminal event; the
 // separate authenticity probes still test non-streaming and metadata contracts.
 func (c *NativeModelAuthenticityChecker) CheckConnectivity(ctx context.Context, input ModelAuthenticityRequest) error {
+	if input.Protocol == GenericProtocolGemini {
+		return c.geminiConnectivity(ctx, input)
+	}
 	marker := "ACK-" + nativeProbeNonce()[1:9]
 	protocol := nativeAuthenticityRequestProtocol(input)
 	payload := map[string]any{
@@ -29,6 +32,9 @@ func (c *NativeModelAuthenticityChecker) CheckConnectivity(ctx context.Context, 
 		}
 	case "openai":
 		nativeApplyAstraChatCapabilityControls(input.Model, payload)
+	}
+	if p, ok := textProfileFor(input.Model); ok && protocol == "openai" {
+		textControls(p, payload)
 	}
 	status, body, err := c.postStream(ctx, input, protocol, payload)
 	if err != nil {

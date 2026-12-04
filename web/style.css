@@ -24,7 +24,7 @@ button{
   transition:background .15s,border-color .15s
 }
 button:disabled{
-  cursor:wait;
+  cursor:not-allowed;
   opacity:.55
 }
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{
@@ -858,3 +858,22 @@ footer #version{
   font-size: 11px;
   line-height: 1.8;
 }
+.strict-native-field { margin-top: 18px; padding: 15px; border: 1px solid #e1e8dd; border-radius: 8px; background: #f8faf6; }
+.check-label { display: flex; align-items: center; gap: 9px; margin: 0; cursor: pointer; }
+.check-label input { width: 16px; height: 16px; padding: 0; accent-color: #286246; flex: none; }
+.strict-native-field .field-help { margin: 9px 0 0; }
+.protocol-tags { flex-wrap: wrap; }
+.support-hint { padding: 11px 13px; margin: 12px 0 18px; background: #f1f6eb; border: 1px solid #dce7d3; border-radius: 7px; font-size: 12px; line-height: 1.8; color: #526d43; }
+.support-hint[data-level="partial"], .support-hint[data-level="unsupported"] { color: #86632d; background: #fcf7ec; border-color: #e9ddbf; }
+
+#check-form[aria-busy="true"] button:disabled { cursor: wait; }
+.usage-samples { margin: 16px 0; color: #657d55; font-size: 12px; }
+.usage-samples summary { cursor: pointer; }
+.usage-samples pre { max-height: 360px; overflow: auto; background: #f8faf6; padding: 14px; border: 1px solid #e1e8dd; border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.usage-estimates { margin: 18px 0; color: #526d43; }
+.usage-estimates p { font-size: 13px; font-weight: 600; }
+.usage-estimates table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.usage-estimates th, .usage-estimates td { padding: 10px 8px; border-bottom: 1px solid #e1e8dd; text-align: right; }
+.usage-estimates th:first-child, .usage-estimates td:first-child { text-align: left; }
+.usage-estimates th { background: #f5f8ef; font-weight: 500; }
+.usage-estimates small { display: block; margin-top: 10px; color: #7b8975; line-height: 1.7; font-size: 11px; }

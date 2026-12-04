@@ -40,6 +40,7 @@ func (a *LLMCheckAdapter) Check(ctx context.Context, in ModelAuthenticityRequest
     report, err := a.Detector.Check(ctx, detector.Request{
         BaseURL: in.Endpoint, APIKey: in.APIKey, Model: in.Model,
         Protocol: detector.Protocol(in.Protocol), Mode: detector.Authenticity,
+        StrictNative: true,
     })
     if report.Version == "" { return ModelAuthenticityResult{}, err }
     score := 0
@@ -84,3 +85,5 @@ mux.Handle("/admin/llm-check/", adminOnly(
 ## 数据流与存储
 
 浏览器或宿主 → 检测服务 → 指定的上游 API。参考比对只在本机进行，不联网查询指纹提供商。独立服务器不保存报告；需要持久化时由宿主保存 `detector.Result`，避免保存 `detector.Request` 或 HTTP 请求体。`Request` 的 JSON 与格式化输出特意隐藏地址和密钥，因此 HTTP 客户端必须显式构造请求体。
+
+Gemini 原生接入可使用 `detector.Gemini` 或 `detector.Auto`，Base URL 支持根地址或 `/v1beta`。宿主若采用严格验收，传入 `StrictNative: true`，持久化 `native_protocol_status` 和 `verdict_reason`，以区分验收 0 分与指纹不匹配；鉴权或网络错误的 null 分数不应转为 0。

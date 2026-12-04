@@ -1,13 +1,18 @@
 # Embedded lm-detector reference
 
 MIT project: https://github.com/Ikaleio/lm-detector (license retained in LICENSE).
-Downloaded published bundle on 2026-11-20: https://lm.ikale.io/data/bundle.json
-Build: 2026-11-19T05:26:09.347356+00:00; 75 models.
-Detector SHA256: a55d4bb275b09b630d9deeeac5a119077869a40dc65132ffff0ab87e58b7c9e9
-Decoded detector bytes: 5443668. Verified with cmd/fingerprint-reference and SDK v0.2.0.
-Fable 5.2 enrollment: 36 samples, OpenRouter/Anthropic, low effort.
-GPT-6.2 Astra and Sol each have 36 samples from OpenRouter/OpenAI Responses with low reasoning effort in the respective 20261118 collections.
-Inspected repository commit: 70159b7536a2ceb55c478c8c9472da81d3627e59.
+Updated published bundle on 2026-11-29: https://lm.ikale.io/data/bundle.json
+Build: 2026-11-29T06:23:30.572768+00:00; 78 models.
+Detector SHA256: 56186cb57b994d1a7d3a5f6413c8934498b5c98fe701d9f46a4ff4e92668f16c
+Decoded detector bytes: 5655280. Loaded offline with SDK v0.2.0.
+New enrolled entries include GLM-5.4, Qwen4-Max and SWE-2.1. Existing entries
+include the requested DeepSeek, GLM, Kimi, Qwen, MiniMax-M3.1 and Muse variants.
+MiniMax-M3 itself has no independent reference in this bundle.
+
+The previous bundle was downloaded on 2026-11-20 (75 models). Its enrollment
+provenance for the existing Fable 5.2 / GPT-6.2 collections was inspected at
+repository commit 70159b7536a2ceb55c478c8c9472da81d3627e59. That commit does not
+identify the newer 78-model website bundle.
 
 The published bundle is pinned by its hash; the inspected repository commit is
 provenance for the enrollment, not an assertion that the entire mutable website

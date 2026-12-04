@@ -17,6 +17,7 @@ Community heuristic source links in probe code are attribution, not endorsements
 or provider guarantees. See docs/methodology.md for the evidence boundary.
 
 `web/model-catalog.json` contains only public model IDs and provider labels
-extracted from APIBang's bundled official pricing catalog. It excludes pricing,
+merged from APIBang's and the author's customized sub2api's public pricing
+catalogs and the bundled fingerprint reference. It excludes pricing,
 account data and deployment settings. See `docs/model-catalog.md` for provenance
 and the reproducible extraction command.

@@ -100,6 +100,12 @@ type nativeAuthenticityProbe struct {
 type nativeProbeFunc func(context.Context, ModelAuthenticityRequest, string) (bool, map[string]any, error)
 
 func (c *NativeModelAuthenticityChecker) Check(ctx context.Context, input ModelAuthenticityRequest) (ModelAuthenticityResult, error) {
+	if _, ok := textProfileFor(input.Model); ok && nativeAuthenticityRequestProtocol(input) == "openai" {
+		return c.checkTextModel(ctx, input)
+	}
+	if input.Protocol == GenericProtocolGemini {
+		return c.checkGemini(ctx, input)
+	}
 	return c.check(ctx, input, false)
 }
 
@@ -875,6 +881,8 @@ func nativeAuthenticityProtocol(model string) string {
 
 func nativeAuthenticityRequestProtocol(input ModelAuthenticityRequest) string {
 	switch strings.ToLower(strings.TrimSpace(input.Protocol)) {
+	case GenericProtocolGemini:
+		return GenericProtocolGemini
 	case "anthropic", GenericProtocolAnthropicMessages:
 		return "anthropic"
 	case GenericProtocolOpenAIResponses, "responses", "openai-response", "openai-responses":
@@ -1727,7 +1735,14 @@ func (c *NativeModelAuthenticityChecker) probeAnthropicCache(ctx context.Context
 		previousRead = round.read
 	}
 	creationObserved := first.created > 0
-	passed := envelopeOK && markerOK && creationObserved && readObserved && readMonotonic
+	// A first request can reuse an existing prefix; routing/expiry can lower
+	// later cache reads. Neither cold writes nor monotonic reads are required.
+	passed := envelopeOK && markerOK && readObserved
+	if envelopeOK && markerOK && !readObserved {
+		details["unavailable"] = true
+		details["reason"] = "cache_hit_not_observed"
+	}
+
 	details["cache_creation_observed"] = creationObserved
 	details["cache_read_observed"] = readObserved
 	details["cache_read_monotonic"] = readMonotonic

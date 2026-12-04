@@ -1,7 +1,10 @@
 // Package detector runs bounded model probes without a database or application framework.
 package detector
 
-import "time"
+import (
+	"github.com/apibang/apibang-llm-check/pkg/usageaudit"
+	"time"
+)
 
 type Protocol string
 
@@ -10,6 +13,7 @@ const (
 	OpenAIChat        Protocol = "openai_chat"
 	OpenAIResponses   Protocol = "openai_responses"
 	AnthropicMessages Protocol = "anthropic_messages"
+	Gemini            Protocol = "gemini"
 )
 
 type Mode string
@@ -26,11 +30,14 @@ const (
 
 // Request credentials are intentionally omitted from JSON and formatted logs.
 type Request struct {
-	BaseURL  string   `json:"-"`
-	APIKey   string   `json:"-"`
-	Model    string   `json:"model"`
-	Protocol Protocol `json:"protocol"`
-	Mode     Mode     `json:"mode"`
+	BaseURL      string   `json:"-"`
+	APIKey       string   `json:"-"`
+	Model        string   `json:"model"`
+	Protocol     Protocol `json:"protocol"`
+	Mode         Mode     `json:"mode"`
+	StrictNative bool     `json:"strict_native"`
+	DeepChecks   bool     `json:"deep_checks"`
+	UsageAudit   bool     `json:"usage_audit"`
 }
 
 func (Request) String() string     { return "detector.Request{credentials omitted}" }
@@ -44,7 +51,10 @@ type Config struct {
 	Timeout            time.Duration
 	RequestTimeout     time.Duration
 	FingerprintTimeout time.Duration
-	MaxRequests        int
+	// MaxUsageDeduction: zero selects 20; negative disables deductions.
+	MaxUsageDeduction int
+	UsageTokenCounter usageaudit.TokenCounter
+	MaxRequests       int
 }
 
 type Check struct {
@@ -59,24 +69,37 @@ type Check struct {
 // Result contains safe diagnostic evidence. Pelican Output contains only a
 // sanitized generated image, never the provider envelope. Score is nil when
 // either evidence stage is inconclusive, and for connectivity/pelican checks.
+// Strict native admission may return zero for an explicitly unsupported native
+// protocol, with VerdictReason=native_protocol_required.
 type Result struct {
-	Version           string    `json:"version"`
-	Model             string    `json:"model"`
-	Protocol          Protocol  `json:"protocol"`
-	Mode              Mode      `json:"mode"`
-	Status            string    `json:"status"`
-	Score             *int      `json:"score"`
-	IdentityVerified  bool      `json:"identity_verified"`
-	Scope             string    `json:"scope"`
-	IdentityStatus    string    `json:"identity_status"`
-	ProtocolStatus    string    `json:"protocol_status,omitempty"`
-	FingerprintStatus string    `json:"fingerprint_status,omitempty"`
-	ReferenceModel    string    `json:"reference_model,omitempty"`
-	TestVersion       string    `json:"test_version"`
-	StartedAt         time.Time `json:"started_at"`
-	DurationMS        int64     `json:"duration_ms"`
-	Requests          int64     `json:"requests"`
-	Checks            []Check   `json:"checks"`
-	Error             string    `json:"error,omitempty"`
-	Output            string    `json:"output,omitempty"`
+	BaseScore            *int               `json:"base_score"`
+	UsageDeduction       int                `json:"usage_deduction"`
+	UsageAudit           *usageaudit.Report `json:"usage_audit,omitempty"`
+	Support              *Support           `json:"support,omitempty"`
+	VersionStatus        string             `json:"version_status,omitempty"`
+	DeepChecks           bool               `json:"deep_checks"`
+	Version              string             `json:"version"`
+	Model                string             `json:"model"`
+	Protocol             Protocol           `json:"protocol"`
+	Mode                 Mode               `json:"mode"`
+	Status               string             `json:"status"`
+	Score                *int               `json:"score"`
+	StrictNative         bool               `json:"strict_native"`
+	NativeProtocol       Protocol           `json:"native_protocol,omitempty"`
+	NativeProtocolStatus string             `json:"native_protocol_status,omitempty"`
+	NativeProtocolReason string             `json:"native_protocol_reason,omitempty"`
+	VerdictReason        string             `json:"verdict_reason,omitempty"`
+	IdentityVerified     bool               `json:"identity_verified"`
+	Scope                string             `json:"scope"`
+	IdentityStatus       string             `json:"identity_status"`
+	ProtocolStatus       string             `json:"protocol_status,omitempty"`
+	FingerprintStatus    string             `json:"fingerprint_status,omitempty"`
+	ReferenceModel       string             `json:"reference_model,omitempty"`
+	TestVersion          string             `json:"test_version"`
+	StartedAt            time.Time          `json:"started_at"`
+	DurationMS           int64              `json:"duration_ms"`
+	Requests             int64              `json:"requests"`
+	Checks               []Check            `json:"checks"`
+	Error                string             `json:"error,omitempty"`
+	Output               string             `json:"output,omitempty"`
 }

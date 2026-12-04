@@ -57,7 +57,7 @@ func TestUnifiedCheckExecutesProtocolAndFingerprint(t *testing.T) {
 	defer server.Close()
 	d := New(Config{AllowPrivate: true})
 	defer d.Close()
-	result, err := d.Check(t.Context(), Request{BaseURL: server.URL, APIKey: "test-key", Model: "deepseek-v3.2", Protocol: OpenAIChat})
+	result, err := d.Check(t.Context(), Request{BaseURL: server.URL, APIKey: "test-key", Model: "hy4", Protocol: OpenAIChat})
 	if err != nil || result.Scope != "protocol_and_fingerprint" || result.Mode != Authenticity || result.ProtocolStatus != "passed" || result.FingerprintStatus != "unknown" || result.Status != "unknown" || result.Score != nil || result.Requests != 7 {
 		t.Fatalf("combined check: %+v %v", result, err)
 	}
@@ -134,7 +134,7 @@ func TestFingerprintFailureKeepsCompletedProtocolEvidence(t *testing.T) {
 			defer server.Close()
 			d := New(Config{AllowPrivate: true, MaxRequests: budget})
 			defer d.Close()
-			result, err := d.Check(t.Context(), Request{BaseURL: server.URL, APIKey: "test-key", Model: "deepseek-v3.2", Protocol: OpenAIChat})
+			result, err := d.Check(t.Context(), Request{BaseURL: server.URL, APIKey: "test-key", Model: "hy4", Protocol: OpenAIChat})
 			if err == nil || result.Status != "error" || result.ProtocolStatus != "passed" || result.Score != nil {
 				t.Fatalf("lost completed evidence: %+v %v", result, err)
 			}

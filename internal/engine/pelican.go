@@ -11,6 +11,9 @@ const PelicanPrompt = "Generate an SVG of a pelican riding a bicycle. Reply with
 
 // Pelican is a visual output test, not an authenticity score.
 func (c *NativeModelAuthenticityChecker) Pelican(ctx context.Context, input ModelAuthenticityRequest) (string, error) {
+	if input.Protocol == GenericProtocolGemini {
+		return c.geminiPelican(ctx, input)
+	}
 	// The original test allows 180 seconds for drawing generation. Preserve that
 	// budget on the client as well as the per-request context.
 	clone := *c
@@ -23,6 +26,14 @@ func (c *NativeModelAuthenticityChecker) Pelican(ctx context.Context, input Mode
 	payload := map[string]any{"model": input.Model, "messages": []any{map[string]any{"role": "user", "content": PelicanPrompt}}, "max_tokens": 16384, "stream": false}
 	if protocol == GenericProtocolOpenAIResponses {
 		payload = map[string]any{"model": input.Model, "input": PelicanPrompt, "max_output_tokens": 16384, "stream": false, "store": false}
+	}
+	if p, ok := textProfileFor(input.Model); ok && protocol == "openai" {
+		textControls(p, payload)
+		if p.Family == "minimax" {
+			payload["max_completion_tokens"] = 16384
+		} else {
+			payload["max_tokens"] = 16384
+		}
 	}
 	var response map[string]any
 	status, _, err := clone.postWithMinimumRequestTimeout(ctx, input, protocol, payload, &response, 180*time.Second)

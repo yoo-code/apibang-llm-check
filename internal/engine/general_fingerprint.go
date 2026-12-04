@@ -64,7 +64,10 @@ func gpt62ReferenceID(model string) string {
 // Explicit comparison references do not change the model sent to the upstream.
 // Prefer a native reference if a future bank adds the exact requested model.
 func resolveGeneralReference(model string, models map[string]string) (string, bool) {
-	key := referenceModelKey(model)
+	key := referenceModelKey(canonicalTextModel(model))
+	if strings.HasPrefix(strings.ToLower(GeminiModelID(model)), "gemini-") {
+		key = referenceModelKey(GeminiModelID(model))
+	}
 	if reference, ok := models[key]; ok {
 		return reference, true
 	}
@@ -100,7 +103,7 @@ func loadGeneralReference() (*lmfpd.Detector, map[string]string, error) {
 			return
 		}
 		bankSum := sha256.Sum256(generalBankBytes)
-		if hex.EncodeToString(bankSum[:]) != "29f7272e96842dfa81866652dd90a50bfb031f21e6ca00e810486413ef087cc5" {
+		if hex.EncodeToString(bankSum[:]) != "018e4e86ecd316179c48308b7316d32a23aaf96c40db5b551674c137cabc259f" {
 			generalReference.err = errors.New("fingerprint model catalog checksum mismatch")
 			return
 		}
@@ -268,8 +271,8 @@ func (c *NativeModelAuthenticityChecker) fingerprintEvidence(ctx context.Context
 
 	result.Checks["reference_alias"] = known && referenceModelKey(input.Model) != referenceModelKey(reference)
 	if referenceModelKey(input.Model) == "kimi-k3" && nativeAuthenticityRequestProtocol(input) == "openai" {
-		result.Checks["sampling_profile"] = "kimi-instant-numeric-v1"
-		result.Checks["thinking_mode"] = "disabled"
+		result.Checks["sampling_profile"] = "kimi-low-numeric-v2"
+		result.Checks["thinking_mode"] = "enabled"
 	}
 	timeout := c.GeneralFingerprintTimeout
 	if timeout <= 0 {
@@ -465,13 +468,20 @@ func classifyGeneralFingerprint(reference string, a *lmfpd.Analysis, agreements 
 }
 
 func (c *NativeModelAuthenticityChecker) fingerprintSample(ctx context.Context, input ModelAuthenticityRequest, prompt string, maxTokens, expected int) (string, error) {
+	if input.Protocol == GenericProtocolGemini {
+		r, err := c.geminiGenerate(ctx, input, geminiPayload(prompt, maxTokens), true, 0)
+		if err != nil {
+			var upstream *NativeHTTPError
+			if errors.As(err, &upstream) {
+				return "", &fingerprintHTTPError{Status: upstream.StatusCode}
+			}
+			return "", err
+		}
+		return geminiText(r), nil
+	}
+
 	protocol := nativeAuthenticityRequestProtocol(input)
 	payload := map[string]any{"model": input.Model, "messages": []any{map[string]any{"role": "user", "content": prompt}}, "stream": true}
-	// Numeric first-reaction sampling needs answer tokens, not a long reasoning
-	// trace. Scope this to the diagnosed Kimi route; do not affect thinking models.
-	if referenceModelKey(input.Model) == "kimi-k3" && protocol == "openai" {
-		payload["thinking"] = map[string]any{"type": "disabled"}
-	}
 	if protocol == GenericProtocolOpenAIResponses {
 		payload["input"] = payload["messages"]
 		delete(payload, "messages")
@@ -481,6 +491,16 @@ func (c *NativeModelAuthenticityChecker) fingerprintSample(ctx context.Context, 
 		payload["max_tokens"] = maxTokens
 		if protocol == "openai" {
 			payload["stream_options"] = map[string]any{"include_usage": true}
+		}
+	}
+	// Preserve provider-specific controls and token budgets for numeric sampling.
+	// Always-thinking models must not receive a disabled-thinking request.
+	if p, ok := textProfileFor(input.Model); ok && protocol == "openai" {
+		textControls(p, payload)
+		payload["max_tokens"] = maxTokens
+		if p.Family == "minimax" {
+			payload["max_completion_tokens"] = maxTokens
+			delete(payload, "max_tokens")
 		}
 	}
 	// Match the enrolled low-effort reference configuration without disabling

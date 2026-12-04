@@ -1,7 +1,22 @@
 {
   "version": 1,
-  "source": "APIBang bundled public pricing catalog",
-  "source_sha256": "ebfd312db56b4a7ba492cbe14ccb0c0f46746566950572311e7de54a04f57cd0",
+  "source": "Public pricing catalogs and bundled fingerprint reference",
+  "sources": [
+    {
+      "kind": "public_pricing_catalog",
+      "sha256": "ebfd312db56b4a7ba492cbe14ccb0c0f46746566950572311e7de54a04f57cd0",
+      "eligible_models": 176
+    },
+    {
+      "kind": "public_pricing_catalog",
+      "sha256": "47c3d4880e1a530d2e5225f4322a564fb51289c9536a2f1050acc30de63100e0",
+      "eligible_models": 275
+    },
+    {
+      "kind": "bundled_fingerprint_reference",
+      "sha256": "018e4e86ecd316179c48308b7316d32a23aaf96c40db5b551674c137cabc259f"
+    }
+  ],
   "models": [
     {
       "id": "claude-fable-5",
@@ -12,7 +27,15 @@
       "provider": "Anthropic"
     },
     {
+      "id": "claude-fable-5-2",
+      "provider": "Anthropic"
+    },
+    {
       "id": "claude-haiku-4-5",
+      "provider": "Anthropic"
+    },
+    {
+      "id": "claude-haiku-5-5",
       "provider": "Anthropic"
     },
     {
@@ -24,7 +47,31 @@
       "provider": "Anthropic"
     },
     {
+      "id": "claude-mythos-5-2",
+      "provider": "Anthropic"
+    },
+    {
       "id": "claude-mythos-preview",
+      "provider": "Anthropic"
+    },
+    {
+      "id": "claude-opus-4-5",
+      "provider": "Anthropic"
+    },
+    {
+      "id": "claude-opus-4-5-20251101",
+      "provider": "Anthropic"
+    },
+    {
+      "id": "claude-opus-4-6",
+      "provider": "Anthropic"
+    },
+    {
+      "id": "claude-opus-4-7",
+      "provider": "Anthropic"
+    },
+    {
+      "id": "claude-opus-4-8",
       "provider": "Anthropic"
     },
     {
@@ -68,7 +115,15 @@
       "provider": "DeepSeek"
     },
     {
+      "id": "deepseek-v3.2",
+      "provider": "DeepSeek"
+    },
+    {
       "id": "deepseek-v4-flash",
+      "provider": "DeepSeek"
+    },
+    {
+      "id": "deepseek-v4-flash-0731",
       "provider": "DeepSeek"
     },
     {
@@ -77,6 +132,18 @@
     },
     {
       "id": "deepseek-v4-pro",
+      "provider": "DeepSeek"
+    },
+    {
+      "id": "deepseek-v4-pro-0813",
+      "provider": "DeepSeek"
+    },
+    {
+      "id": "deepseek-v4.1-flash",
+      "provider": "DeepSeek"
+    },
+    {
+      "id": "deepseek-v4.1-flash-1017",
       "provider": "DeepSeek"
     },
     {
@@ -164,6 +231,34 @@
       "provider": "Google"
     },
     {
+      "id": "gemini-4-argon",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-4-argon-cyber-permissive",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-4-carbon",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-4-carbon-cyber-permissive",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-4-hydrogen",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-4-neon",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-4-neon-cyber-permissive",
+      "provider": "Google"
+    },
+    {
       "id": "gemini-exp-1114",
       "provider": "Google"
     },
@@ -193,6 +288,10 @@
     },
     {
       "id": "gemini-omni-1.1-flash-preview",
+      "provider": "Google"
+    },
+    {
+      "id": "gemini-omni-1.2-flash",
       "provider": "Google"
     },
     {
@@ -280,6 +379,226 @@
       "provider": "Z.ai"
     },
     {
+      "id": "glm-5.3-flashx",
+      "provider": "Z.ai"
+    },
+    {
+      "id": "glm-5.4",
+      "provider": "Z.ai"
+    },
+    {
+      "id": "gpt-3.5-turbo",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-3.5-turbo-0125",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-3.5-turbo-1106",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-4-0613",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-4-turbo-2024-04-09",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-4.1",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-4.1-2025-04-14",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-4.1-mini",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-4.1-mini-2025-04-14",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-4.1-nano",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-4.1-nano-2025-04-14",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-4o",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-4o-2024-05-13",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-4o-2024-08-06",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-4o-2024-11-20",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-4o-mini",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-4o-mini-2024-07-18",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-4o-mini-search-preview-2025-03-11",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-4o-search-preview-2025-03-11",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5-2025-08-07",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5-chat-latest",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5-codex",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5-mini",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5-mini-2025-08-07",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5-nano",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5-nano-2025-08-07",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5-pro",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5-pro-2025-10-06",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5-search-api",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5-search-api-2025-10-14",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5.1",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5.1-2025-11-13",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5.1-chat-latest",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5.1-codex",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5.1-codex-max",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5.1-codex-mini",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5.2",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5.2-2025-12-11",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5.2-chat-latest",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5.2-codex",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5.2-pro",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5.2-pro-2025-12-11",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5.3-chat-latest",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5.3-codex",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5.4",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5.4-2026-03-05",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5.4-mini",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5.4-mini-2026-03-17",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5.4-nano",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5.4-nano-2026-03-17",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5.4-pro",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5.4-pro-2026-03-05",
+      "provider": "OpenAI"
+    },
+    {
       "id": "gpt-5.5",
       "provider": "OpenAI"
     },
@@ -289,6 +608,10 @@
     },
     {
       "id": "gpt-5.5-cyber",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-5.5-cyber-preview",
       "provider": "OpenAI"
     },
     {
@@ -320,7 +643,23 @@
       "provider": "OpenAI"
     },
     {
+      "id": "gpt-6-astra-healthcare",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-6-astra-law",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-6-cyber",
+      "provider": "OpenAI"
+    },
+    {
       "id": "gpt-6-luna",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-6-rosalind",
       "provider": "OpenAI"
     },
     {
@@ -329,6 +668,74 @@
     },
     {
       "id": "gpt-6.1-sol",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-6.1-sol-healthcare",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-6.1-terra",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-6.2-astra",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-6.2-astra-healthcare",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-6.2-astra-law",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-6.2-sol",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-6.2-sol-healthcare",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-audio",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-audio-1.5",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-audio-2025-08-28",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-audio-mini",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-audio-mini-2025-10-06",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-audio-mini-2025-12-15",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-daybreak-blue-latest",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-daybreak-red-latest",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-rosalind-discovery",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "gpt-rosalind-research",
       "provider": "OpenAI"
     },
     {
@@ -480,7 +887,15 @@
       "provider": "xAI"
     },
     {
+      "id": "grok-4.6-latest",
+      "provider": "xAI"
+    },
+    {
       "id": "grok-4.7",
+      "provider": "xAI"
+    },
+    {
+      "id": "grok-4.7-latest",
       "provider": "xAI"
     },
     {
@@ -504,6 +919,18 @@
       "provider": "xAI"
     },
     {
+      "id": "hy4",
+      "provider": "Tencent"
+    },
+    {
+      "id": "hy4-flash",
+      "provider": "Tencent"
+    },
+    {
+      "id": "hy4-preview",
+      "provider": "Tencent"
+    },
+    {
       "id": "kimi-k2.5",
       "provider": "Moonshot"
     },
@@ -516,8 +943,36 @@
       "provider": "Moonshot"
     },
     {
+      "id": "kimi-k2.8-preview",
+      "provider": "Moonshot"
+    },
+    {
       "id": "kimi-k3",
       "provider": "Moonshot"
+    },
+    {
+      "id": "kimi-k3.1-pro",
+      "provider": "Moonshot"
+    },
+    {
+      "id": "kimi-k3.1-pro-highspeed",
+      "provider": "Moonshot"
+    },
+    {
+      "id": "mimo-v2.5",
+      "provider": "Xiaomi"
+    },
+    {
+      "id": "mimo-v2.5-pro",
+      "provider": "Xiaomi"
+    },
+    {
+      "id": "mimo-v2.6-flash",
+      "provider": "Xiaomi"
+    },
+    {
+      "id": "mimo-v2.6-pro",
+      "provider": "Xiaomi"
     },
     {
       "id": "minimax-m2",
@@ -541,6 +996,10 @@
     },
     {
       "id": "minimax-m3",
+      "provider": "MiniMax"
+    },
+    {
+      "id": "minimax-m3.1-flash",
       "provider": "MiniMax"
     },
     {
@@ -572,6 +1031,22 @@
       "provider": "Moonshot"
     },
     {
+      "id": "muse-ember",
+      "provider": "Muse"
+    },
+    {
+      "id": "muse-spark-1.2",
+      "provider": "Muse"
+    },
+    {
+      "id": "muse-spark-1.3",
+      "provider": "Muse"
+    },
+    {
+      "id": "muse-wonder",
+      "provider": "Muse"
+    },
+    {
       "id": "o1",
       "provider": "OpenAI"
     },
@@ -597,6 +1072,10 @@
     },
     {
       "id": "o3-deep-research",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "o3-deep-research-2025-06-26",
       "provider": "OpenAI"
     },
     {
@@ -626,6 +1105,18 @@
     {
       "id": "o4-mini-deep-research",
       "provider": "OpenAI"
+    },
+    {
+      "id": "o4-mini-deep-research-2025-06-26",
+      "provider": "OpenAI"
+    },
+    {
+      "id": "openpangu-2.0-flash",
+      "provider": "Huawei"
+    },
+    {
+      "id": "openpangu-2.0-pro",
+      "provider": "Huawei"
     },
     {
       "id": "qwen-coder",
@@ -696,6 +1187,14 @@
       "provider": "Qwen"
     },
     {
+      "id": "qwen3.8-2.4t-a95b",
+      "provider": "Qwen"
+    },
+    {
+      "id": "qwen3.8-27b",
+      "provider": "Qwen"
+    },
+    {
       "id": "qwen3.8-flash",
       "provider": "Qwen"
     },
@@ -704,8 +1203,36 @@
       "provider": "Qwen"
     },
     {
+      "id": "qwen3.8-max-0902",
+      "provider": "Qwen"
+    },
+    {
       "id": "qwen3.8-omni-flash",
       "provider": "Qwen"
+    },
+    {
+      "id": "qwen4-max",
+      "provider": "Qwen"
+    },
+    {
+      "id": "seed-2.0-lite",
+      "provider": "ByteDance"
+    },
+    {
+      "id": "seed-2.0-mini",
+      "provider": "ByteDance"
+    },
+    {
+      "id": "seed-2.1-turbo",
+      "provider": "ByteDance"
+    },
+    {
+      "id": "step-5-preview",
+      "provider": "StepFun"
+    },
+    {
+      "id": "swe-2.1",
+      "provider": "Cognition"
     }
   ]
 }

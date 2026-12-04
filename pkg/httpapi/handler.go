@@ -72,6 +72,15 @@ func (h *handler) serve(w http.ResponseWriter, r *http.Request) {
 		respond(w, 200, map[string]any{"version": detector.Version, "auth_required": h.config.Token != ""})
 		return
 	}
+	if r.URL.Path == "/api/v1/support" && r.Method == http.MethodGet {
+		coverage, err := detector.ModelSupport(r.URL.Query().Get("model"), detector.Protocol(r.URL.Query().Get("protocol")))
+		if err != nil {
+			fail(w, 400, err.Error())
+			return
+		}
+		respond(w, 200, coverage)
+		return
+	}
 	if h.config.Token != "" {
 		provided := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 		if subtle.ConstantTimeCompare([]byte(provided), []byte(h.config.Token)) != 1 {
@@ -95,11 +104,14 @@ func (h *handler) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, 16<<10)
 	var in struct {
-		BaseURL  string            `json:"base_url"`
-		APIKey   string            `json:"api_key"`
-		Model    string            `json:"model"`
-		Protocol detector.Protocol `json:"protocol"`
-		Mode     detector.Mode     `json:"mode"`
+		BaseURL      string            `json:"base_url"`
+		APIKey       string            `json:"api_key"`
+		Model        string            `json:"model"`
+		Protocol     detector.Protocol `json:"protocol"`
+		Mode         detector.Mode     `json:"mode"`
+		StrictNative bool              `json:"strict_native"`
+		DeepChecks   bool              `json:"deep_checks"`
+		UsageAudit   bool              `json:"usage_audit"`
 	}
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
@@ -118,7 +130,7 @@ func (h *handler) serve(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), h.config.Timeout)
 	defer cancel()
 	_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(h.config.Timeout + 5*time.Second))
-	req := detector.Request{BaseURL: in.BaseURL, APIKey: in.APIKey, Model: in.Model, Protocol: in.Protocol, Mode: in.Mode}
+	req := detector.Request{BaseURL: in.BaseURL, APIKey: in.APIKey, Model: in.Model, Protocol: in.Protocol, Mode: in.Mode, StrictNative: in.StrictNative, DeepChecks: in.DeepChecks, UsageAudit: in.UsageAudit}
 	if r.URL.Path == "/api/v1/models" {
 		models, err := h.checker.Models(ctx, req)
 		if err != nil {

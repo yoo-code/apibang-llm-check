@@ -93,8 +93,8 @@ func TestGeneralFingerprintUsesGuardedTransportAcrossProtocols(t *testing.T) {
 				var body map[string]any
 				json.NewDecoder(r.Body).Decode(&body)
 				if tc.model == "kimi-k3" {
-					if body["thinking"].(map[string]any)["type"] != "disabled" {
-						t.Error("Kimi numeric probe must not spend budget thinking")
+					if body["thinking"] != nil || body["reasoning_effort"] != "low" {
+						t.Error("Kimi numeric probe must use supported low effort without disabling thinking")
 					}
 				} else if nativeFable52Model(tc.model) || gpt62ReferenceID(tc.model) != "" {
 					if body["temperature"] != nil || body["top_p"] != nil || body["top_k"] != nil {

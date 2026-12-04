@@ -41,8 +41,32 @@ try{
  const page=await browser.newPage({viewport:{width:1440,height:1120}});
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto(base+'/detection');
- await page.locator('#model-help').filter({hasText:'模型目录 176 项'}).waitFor();
+ await page.locator('#usage-audit').uncheck();
+ await page.locator('#model-help').filter({hasText:/模型目录 \d+ 项/}).waitFor();
  assert.equal(await page.locator('select,datalist').count(),0);
+ assert.ok(await page.evaluate(()=>Boolean(document.getElementById('model').compareDocumentPosition(document.getElementById('protocol')) & Node.DOCUMENT_POSITION_FOLLOWING)));
+ for(const [model,expected] of [['claude-opus-5-5','anthropic_messages'],['gpt-6.2-astra','openai_responses'],['openai/gpt-6.2-sol','openai_responses'],['models/o3','openai_responses'],['google/gemini-4-carbon','gemini'],['deepseek-v4-pro','openai_chat'],['unknown-custom-model','openai_chat']]) {
+  await page.locator('#model').fill(model);await page.locator('#model').press('Escape');
+  assert.equal(await page.locator('#protocol').getAttribute('data-value'),expected);
+ }
+ // A manual override remains until the user changes the model, and survives
+ // switching modes and reloading a saved form.
+ await page.locator('#model').fill('gpt-6.2-astra');await page.locator('#model').press('Escape');
+ await page.locator('#protocol').click();await page.locator('#protocol-options [data-value=openai_chat]').click();
+ await page.locator('[data-mode=connectivity]').click();
+ assert.equal(await page.locator('#protocol').getAttribute('data-value'),'openai_chat');
+ await page.locator('[data-mode=authenticity]').click();
+ assert.equal(await page.locator('#protocol').getAttribute('data-value'),'openai_chat');
+
+ for (const id of ['claude-fable-5-2','gpt-6.2-astra','gpt-6.2-sol','gemini-4-carbon','gemini-4-argon','gemini-4-neon','gemini-4-hydrogen']) {
+  await page.locator('#model').fill(id);
+  await page.locator(`#model-options .combo-option[data-value="${id}"]`).waitFor();
+  assert.equal(await page.locator('#model-options .combo-option').first().getAttribute('data-value'),id);
+ }
+ await page.locator('#model').fill('gpt');
+ assert.ok((await page.locator('#model-options .combo-option').first().getAttribute('data-value')).startsWith('gpt-6.2-'));
+ await page.locator('#model').press('Escape');
+
  assert.equal(await page.locator('#api-key').getAttribute('type'),'text');
  assert.equal(await page.locator('#api-key').getAttribute('autocomplete'),'off');
  assert.equal(await page.locator('#api-key').evaluate(el=>getComputedStyle(el).webkitTextSecurity),'disc');
@@ -51,6 +75,7 @@ try{
  assert.ok((await page.locator('#model-options').textContent()).includes('claude-opus-5-5'));
  await page.locator('#model').press('ArrowDown');await page.locator('#model').press('Enter');
  assert.ok((await page.locator('#model').inputValue()).startsWith('claude-opus-'));
+ assert.equal(await page.locator('#protocol').getAttribute('data-value'),'anthropic_messages');
  assert.equal(await page.locator('#history-count').textContent(),'0');
  await page.locator('#model').fill('my-custom-unlisted-model');
  assert.ok((await page.locator('#model-options').textContent()).includes('可直接使用当前输入'));
@@ -59,7 +84,7 @@ try{
 
  await page.locator('#base-url').fill(endpoint);await page.locator('#api-key').fill('local-test-credential');
  await page.locator('#protocol').click();
- await page.locator('#protocol').press('ArrowDown');await page.locator('#protocol').press('ArrowDown');await page.locator('#protocol').press('Enter');
+ await page.locator('#protocol').press('Home');await page.locator('#protocol').press('ArrowDown');await page.locator('#protocol').press('ArrowDown');await page.locator('#protocol').press('Enter');
  assert.equal(await page.locator('#protocol').getAttribute('data-value'),'openai_chat');
  assert.ok(await page.locator('#protocol-options').isHidden());
  await page.locator('#protocol').click();await page.locator('#protocol').press('Escape');
@@ -125,10 +150,10 @@ try{
  await page.reload();assert.equal(await page.locator('#base-url').inputValue(),'');
  // Saving happens when a valid check starts, including failed upstream checks.
  await page.route('**/api/v1/check',route=>route.fulfill({status:502,contentType:'application/json',body:JSON.stringify({error:'fixture upstream error'})}));
- await page.locator('#base-url').fill(endpoint);await page.locator('#api-key').fill('failure-test-credential');await page.locator('#model').fill('custom-failed-model');
+ await page.locator('#base-url').fill(endpoint);await page.locator('#api-key').fill('failure-test-credential');await page.locator('#model').fill('gpt-6.2-astra');await page.locator('#model').press('Escape');await page.locator('#protocol').click();await page.locator('#protocol-options [data-value=openai_chat]').click();
  await page.locator('#token-field').evaluate(el=>{el.hidden=false;});await page.locator('#service-token').fill('fixture-service-token');
  await page.locator('#start').click();await page.locator('#error').filter({hasText:'fixture upstream error'}).waitFor();
- await page.reload();assert.equal(await page.locator('#model').inputValue(),'custom-failed-model');assert.equal(await page.locator('#api-key').inputValue(),'failure-test-credential');assert.equal(await page.locator('#service-token').inputValue(),'fixture-service-token');
+ await page.reload();assert.equal(await page.locator('#model').inputValue(),'gpt-6.2-astra');assert.equal(await page.locator('#protocol').getAttribute('data-value'),'openai_chat');assert.equal(await page.locator('#api-key').inputValue(),'failure-test-credential');assert.equal(await page.locator('#service-token').inputValue(),'fixture-service-token');
  await page.unroute('**/api/v1/check');
  await page.locator('#clear-local').click();
  // Corrupt local data must not prevent the rest of the page from working.
