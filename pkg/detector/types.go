@@ -3,6 +3,7 @@ package detector
 
 import (
 	"github.com/apibang/apibang-llm-check/pkg/usageaudit"
+	"net/http"
 	"time"
 )
 
@@ -44,7 +45,12 @@ func (Request) String() string     { return "detector.Request{credentials omitte
 func (r Request) GoString() string { return r.String() }
 
 type Config struct {
-	AllowPrivate bool
+	// HTTPClient supplies an application-owned network boundary (proxy, SSRF
+	// checks and request accounting). It is retained for every detection mode.
+	// The caller controls transport timeouts; Close does not close this client.
+	HTTPClient                 *http.Client
+	FingerprintMaxOutputTokens int
+	AllowPrivate               bool
 	// AllowFakeIP permits hostname DNS answers in 198.18.0.0/15 for a trusted
 	// local proxy. It does not allow HTTP, literal Fake-IPs or other private IPs.
 	AllowFakeIP        bool

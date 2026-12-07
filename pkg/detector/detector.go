@@ -4,11 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
-	"io"
 	"net/http"
-	"net/url"
-	"sort"
 	"strings"
 	"time"
 	"unicode"
@@ -44,9 +40,23 @@ func New(c Config) *Detector {
 	if c.MaxRequests <= 0 {
 		c.MaxRequests = 80
 	}
-	return &Detector{config: c, client: transport.New(transport.Policy{AllowPrivate: c.AllowPrivate, AllowFakeIP: c.AllowFakeIP}, c.RequestTimeout)}
+	client := c.HTTPClient
+	if client == nil {
+		client = transport.New(transport.Policy{AllowPrivate: c.AllowPrivate, AllowFakeIP: c.AllowFakeIP}, c.RequestTimeout)
+	}
+	copy := *client
+	// Redirects must never carry credentials to a different upstream.
+	copy.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	if copy.Transport == nil {
+		copy.Transport = http.DefaultTransport
+	}
+	return &Detector{config: c, client: &copy}
 }
-func (d *Detector) Close() { d.client.CloseIdleConnections() }
+func (d *Detector) Close() {
+	if d.config.HTTPClient == nil {
+		d.client.CloseIdleConnections()
+	}
+}
 
 func normalize(r Request) Request {
 	r.BaseURL = strings.TrimRight(strings.TrimSpace(r.BaseURL), "/")
@@ -122,7 +132,7 @@ func (d *Detector) Check(ctx context.Context, request Request) (Result, error) {
 	ctx, cancel := context.WithTimeout(ctx, d.config.Timeout)
 	defer cancel()
 	httpClient := d.client
-	if r.Mode == Pelican {
+	if r.Mode == Pelican && d.config.HTTPClient == nil {
 		// Non-streamed drawings can take longer before sending response headers.
 		// Keep the guarded dialer and extend both transport and client deadlines.
 		httpClient = transport.New(transport.Policy{AllowPrivate: d.config.AllowPrivate, AllowFakeIP: d.config.AllowFakeIP}, max(d.config.RequestTimeout, 180*time.Second))
@@ -131,7 +141,7 @@ func (d *Detector) Check(ctx context.Context, request Request) (Result, error) {
 	budget := &budgetTransport{base: httpClient.Transport, limit: int64(d.config.MaxRequests)}
 	client := *httpClient
 	client.Transport = budget
-	checker := engine.NativeModelAuthenticityChecker{Client: &client, Timeout: d.config.Timeout, RequestTimeout: d.config.RequestTimeout, GeneralFingerprintTimeout: d.config.FingerprintTimeout}
+	checker := engine.NativeModelAuthenticityChecker{Client: &client, Timeout: d.config.Timeout, RequestTimeout: d.config.RequestTimeout, GeneralFingerprintTimeout: d.config.FingerprintTimeout, GeneralFingerprintMaxTokens: d.config.FingerprintMaxOutputTokens}
 	in := engine.ModelAuthenticityRequest{Endpoint: r.BaseURL, APIKey: r.APIKey, Model: r.Model, Protocol: string(r.Protocol), DeepChecks: r.DeepChecks}
 	result := Result{Version: Version, Model: r.Model, Protocol: r.Protocol, Mode: r.Mode, StrictNative: r.StrictNative, DeepChecks: r.DeepChecks, StartedAt: start.UTC(), Status: "unknown", IdentityStatus: "unverified", Checks: []Check{}}
 	if r.Mode == Authenticity {
@@ -285,6 +295,20 @@ func summarize(out *Result, raw engine.ModelAuthenticityResult) {
 				}
 			}
 		}
+		// Keep validated cache counters for the host application's cache hit
+		// statistics without exposing prompts, envelopes or raw upstream text.
+		if usage, ok := p.Details["cache_usage"].(map[string]any); ok {
+			clean := map[string]any{}
+			for _, key := range []string{"input_tokens", "cached_tokens", "requests", "valid"} {
+				switch v := usage[key].(type) {
+				case float64:
+					clean[key] = v
+				case bool:
+					clean[key] = v
+				}
+			}
+			details["cache_usage"] = clean
+		}
 		status, description := p.Status, describe(p.Status)
 		if p.Name == "text_reasoning" {
 			description = textReasoningDescription(p.Status, p.Details)
@@ -317,93 +341,4 @@ func summarize(out *Result, raw engine.ModelAuthenticityResult) {
 		score := raw.Score
 		out.Score = &score
 	}
-}
-
-// Models performs one bounded /v1/models or Gemini /v1beta/models request.
-func (d *Detector) Models(ctx context.Context, request Request) ([]string, error) {
-	r := normalize(request)
-	if err := d.validate(r, true); err != nil {
-		return nil, err
-	}
-	ctx, cancel := context.WithTimeout(ctx, d.config.RequestTimeout)
-	defer cancel()
-	u, _ := url.Parse(r.BaseURL)
-	for _, suffix := range []string{"/chat/completions", "/responses", "/messages", "/models"} {
-		u.Path = strings.TrimSuffix(u.Path, suffix)
-	}
-	if !strings.HasSuffix(u.Path, "/v1") {
-		u.Path += "/v1"
-	}
-	u.Path += "/models"
-	if r.Protocol == Gemini {
-		target, err := engine.GeminiModelsEndpoint(r.BaseURL)
-		if err != nil {
-			return nil, err
-		}
-		u, _ = url.Parse(target)
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
-	if err != nil {
-		return nil, errors.New("invalid request")
-	}
-	if r.Protocol == Gemini {
-		req.Header.Set("x-goog-api-key", r.APIKey)
-	} else if r.Protocol == AnthropicMessages {
-		req.Header.Set("x-api-key", r.APIKey)
-		req.Header.Set("anthropic-version", "2023-06-01")
-	} else {
-		req.Header.Set("Authorization", "Bearer "+r.APIKey)
-	}
-	resp, err := d.client.Do(req)
-	if err != nil {
-		return nil, errors.New(safeError(err))
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, fmt.Errorf("model list returned HTTP %d", resp.StatusCode)
-	}
-	body, err := io.ReadAll(io.LimitReader(resp.Body, (2<<20)+1))
-	if err != nil || len(body) > 2<<20 {
-		return nil, errors.New("invalid or oversized model list")
-	}
-	var list struct {
-		Data []struct {
-			ID string `json:"id"`
-		} `json:"data"`
-		Models []struct {
-			Name    string   `json:"name"`
-			Methods []string `json:"supportedGenerationMethods"`
-		} `json:"models"`
-	}
-	if json.Unmarshal(body, &list) != nil || (r.Protocol != Gemini && list.Data == nil) || (r.Protocol == Gemini && list.Models == nil) {
-		return nil, errors.New("invalid model list format")
-	}
-	if r.Protocol == Gemini {
-		for _, m := range list.Models {
-			for _, method := range m.Methods {
-				if method == "generateContent" {
-					list.Data = append(list.Data, struct {
-						ID string `json:"id"`
-					}{ID: engine.GeminiModelID(m.Name)})
-					break
-				}
-			}
-		}
-	}
-	seen := map[string]bool{}
-	out := []string{}
-	for _, m := range list.Data {
-		if m.ID == "" || len(m.ID) > 240 || strings.IndexFunc(m.ID, unicode.IsControl) >= 0 {
-			continue
-		}
-		if !seen[m.ID] {
-			out = append(out, m.ID)
-			seen[m.ID] = true
-		}
-		if len(out) >= 2000 {
-			break
-		}
-	}
-	sort.Strings(out)
-	return out, nil
 }
