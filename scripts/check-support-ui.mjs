@@ -17,7 +17,7 @@ const browser=await chromium.launch(launch);
 try{
  const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(base+'/detection');
- for(const model of ['deepseek-v4.1-flash','glm-5.4','kimi-k3.1-pro','qwen4-max','minimax-m3.1-flash','muse-spark-1.3','muse-ember','muse-wonder']){
+ for(const model of ['gpt-6.3-astra','openai/gpt-6.3-astra-20261211','deepseek-v4.1-flash','glm-5.4','kimi-k3.1-pro','qwen4-max','minimax-m3.1-flash','muse-spark-1.3','muse-ember','muse-wonder']){
   await page.locator('#model').fill(model);await page.locator('#model').press('Escape');
   await page.locator('#support-hint[data-level=supported]').waitFor();
  }

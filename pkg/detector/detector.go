@@ -13,7 +13,7 @@ import (
 	"github.com/apibang/apibang-llm-check/internal/transport"
 )
 
-const Version = "0.8.0"
+const Version = "0.9.0"
 
 var ErrRequestBudget = errors.New("upstream request budget exhausted")
 
@@ -79,7 +79,7 @@ func normalize(r Request) Request {
 	}
 	if r.Protocol == Auto {
 		m := strings.ToLower(r.Model)
-		for _, p := range []string{"anthropic/", "openai/", "google/", "models/"} {
+		for _, p := range []string{"anthropic/", "openai/", "openai.responses/", "google/", "models/"} {
 			m = strings.TrimPrefix(m, p)
 		}
 		switch {
@@ -310,6 +310,9 @@ func summarize(out *Result, raw engine.ModelAuthenticityResult) {
 			details["cache_usage"] = clean
 		}
 		status, description := p.Status, describe(p.Status)
+		if strings.HasPrefix(p.Name, "gpt63_") {
+			status, description = gpt63ParameterPresentation(p.Name, p.Status, p.Details, details)
+		}
 		if p.Name == "text_reasoning" {
 			description = textReasoningDescription(p.Status, p.Details)
 			appendVersionDetails(details, p.Details)

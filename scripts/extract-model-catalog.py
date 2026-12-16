@@ -19,7 +19,7 @@ reference_providers = {
     'Claude': 'Anthropic', 'GPT': 'OpenAI', 'Gemini': 'Google', 'Grok': 'xAI',
     'GLM': 'Z.ai', 'Kimi': 'Moonshot', 'Hunyuan': 'Tencent', 'MiMo': 'Xiaomi',
     'Seed': 'ByteDance', 'Step': 'StepFun', 'openPangu': 'Huawei',
-    'Qwen': 'Qwen', 'DeepSeek': 'DeepSeek', 'MiniMax': 'MiniMax', 'Muse': 'Muse', 'SWE': 'Cognition',
+    'Qwen': 'Qwen', 'DeepSeek': 'DeepSeek', 'MiniMax': 'MiniMax', 'Muse': 'Muse', 'SWE': 'Cognition', 'Amazon Ergo': 'Amazon',
 }
 identifier = re.compile(r'[A-Za-z0-9][A-Za-z0-9._:/@-]{0,239}')
 

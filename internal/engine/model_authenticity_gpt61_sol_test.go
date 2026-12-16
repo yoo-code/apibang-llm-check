@@ -243,7 +243,7 @@ func newNativeGPTCapabilityServer(t *testing.T, requestedModel, protocol, failur
 			fmt.Fprint(w, `{"error":{"message":"all candidates failed"}}`)
 			return
 		}
-		if nativeGPT62Model(requestedModel) {
+		if nativeGPT62Model(requestedModel) || nativeGPT63Model(requestedModel) {
 			if effort == "none" && failure != "none_accepted" {
 				w.WriteHeader(http.StatusBadRequest)
 				fmt.Fprint(w, `{"error":{"param":"reasoning.effort","message":"reasoning effort none is unsupported"}}`)
@@ -252,6 +252,21 @@ func newNativeGPTCapabilityServer(t *testing.T, requestedModel, protocol, failur
 			if payload["service_tier"] == "flex" && failure != "flex_accepted" {
 				w.WriteHeader(http.StatusBadRequest)
 				fmt.Fprint(w, `{"error":{"param":"service_tier","message":"service_tier flex is not supported"}}`)
+				return
+			}
+		}
+		if nativeGPT63Model(requestedModel) {
+			if payload["model"] != requestedModel {
+				t.Error("requested model was rewritten")
+			}
+			if reasoning, ok := payload["reasoning"].(map[string]any); ok && reasoning["mode"] == "pro" && failure != "mode_accepted" {
+				w.WriteHeader(http.StatusBadRequest)
+				fmt.Fprint(w, `{"error":{"param":"reasoning.mode","message":"reasoning mode pro is unsupported"}}`)
+				return
+			}
+			if payload["service_tier"] == "ultrafast" && failure != "ultrafast_accepted" {
+				w.WriteHeader(http.StatusBadRequest)
+				fmt.Fprint(w, `{"error":{"param":"service_tier","message":"ultrafast is unsupported"}}`)
 				return
 			}
 		}
@@ -286,6 +301,9 @@ func newNativeGPTCapabilityServer(t *testing.T, requestedModel, protocol, failur
 				model = "gpt-6.2-astra"
 			}
 		}
+		if failure == "previous_version" {
+			model = "gpt-6.2-astra"
+		}
 		stream, _ := payload["stream"].(bool)
 		if protocol == GenericProtocolOpenAIResponses {
 			if r.URL.Path != "/v1/responses" || payload["max_output_tokens"] != float64(4096) {
@@ -295,7 +313,7 @@ func newNativeGPTCapabilityServer(t *testing.T, requestedModel, protocol, failur
 			response["model"] = model
 			// A zero reasoning count is permitted; it is not a model fingerprint.
 			response["usage"] = map[string]any{"input_tokens": 12, "output_tokens": 8, "output_tokens_details": map[string]any{"reasoning_tokens": 0}, "input_tokens_details": map[string]any{"cached_tokens": 0}}
-			if nativeGPT62Model(requestedModel) && failure != "cache_miss" {
+			if (nativeGPT62Model(requestedModel) || nativeGPT63Model(requestedModel)) && failure != "cache_miss" {
 				response["usage"].(map[string]any)["input_tokens_details"] = map[string]any{"cached_tokens": 8}
 			}
 			if tools, ok := payload["tools"].([]any); ok && failure != "tool" {
@@ -317,13 +335,13 @@ func newNativeGPTCapabilityServer(t *testing.T, requestedModel, protocol, failur
 			_ = json.NewEncoder(w).Encode(response)
 			return
 		}
-		if nativeGPT62Model(requestedModel) {
+		if nativeGPT62Model(requestedModel) || nativeGPT63Model(requestedModel) {
 			payload["max_tokens"] = payload["max_completion_tokens"]
 		}
 		if r.URL.Path != "/v1/chat/completions" || payload["max_tokens"] != float64(4096) {
 			t.Errorf("invalid Chat request: path=%s budget=%v", r.URL.Path, payload["max_tokens"])
 		}
-		if _, exists := payload["tools"]; exists {
+		if _, exists := payload["tools"]; exists && !nativeGPT63Model(requestedModel) {
 			t.Error("Chat must not test native tool calling")
 		}
 		usage := map[string]any{"prompt_tokens": 12, "completion_tokens": 8, "completion_tokens_details": map[string]any{"reasoning_tokens": 0}}
@@ -337,7 +355,14 @@ func newNativeGPTCapabilityServer(t *testing.T, requestedModel, protocol, failur
 			}
 			return
 		}
+		message := map[string]any{"role": "assistant", "content": content}
+		finish := "stop"
+		if tools, ok := payload["tools"].([]any); ok && nativeGPT63Model(requestedModel) && failure != "tool" {
+			function := tools[0].(map[string]any)["function"].(map[string]any)
+			message["tool_calls"] = []any{map[string]any{"id": "call_astra", "type": "function", "function": map[string]any{"name": function["name"], "arguments": fmt.Sprintf(`{"nonce":%q}`, nonce)}}}
+			finish = "tool_calls"
+		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"id": "chatcmpl-sol", "object": "chat.completion", "model": model, "usage": usage,
-			"choices": []any{map[string]any{"finish_reason": "stop", "message": map[string]any{"role": "assistant", "content": content}}}})
+			"choices": []any{map[string]any{"finish_reason": finish, "message": message}}})
 	}))
 }

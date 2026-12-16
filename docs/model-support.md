@@ -13,6 +13,19 @@
 
 `qwen3.8-max` 显式使用 `qwen3.8-max-0902` 参考；请求仍发送用户原始模型 ID。仅允许已配置的厂商前缀别名，例如 `deepseek/`、`z-ai/`、`moonshotai/`、`qwen/`、`minimax/`、`meta/`。不会把 `glm-5.4-future` 或 `qwen4-fake` 自动视为同系列已支持模型。
 
+## GPT-6.3 Astra
+
+`gpt-6.3-astra` 已接入专用协议检查及独立数值指纹，默认使用 Responses，兼容 Chat Completions。支持 `openai/`、`models/`、`openai.responses/` 前缀，以及公开采样记录中的 `20261211` 快照（也接受 `2026-12-11` 写法）。保留用户输入的模型 ID 发送请求。
+
+- Responses：基础响应、结构化输出、流式完成、指令层级、函数调用、五档推理、缓存观察、长上下文。
+- Chat：基础对话、函数调用、结构化输出、流式完成、五档推理。
+- 推理档位：`low / medium / high / xhigh / max`。数值指纹采样使用与公开基线一致的 `low`，不会借用 GPT-6.2 的样本。
+- 参数差异：观察 `none` 档位的拒绝；Responses 额外检查 `reasoning.mode=pro` 和 `service_tier=ultrafast` 的拒绝。只有明确指向参数和值的 400/422 算有效拒绝；泛化报错、鉴权失败、限流与异常回包不能算通过。网关可能自行改写参数，这些观察不单独加减分。
+
+三组指纹与协议检查沿用现有联合评分，并可继续叠加用量异常扣分。未登记的日期快照及推理后缀只有能力检查，显示部分支持；`healthcare`、`gpt-6.3-sol` 和任意其他后缀不继承 Astra 的检测基线。音视频和长时间持续推理不在这套文本真实性探针的覆盖范围内。
+
+依据：[官方模型说明](https://developers.openai.com/api/docs/models/gpt-6.3-astra)、[6.3 迁移说明](https://developers.openai.com/api/docs/guides/latest-model/gpt-6.3-astra)、[指纹来源](../internal/engine/fingerprintdata/SOURCE.md)。已使用模拟上游和公开采样离线回放验证，未调用用户的付费接口。模型候选与覆盖提示的浏览器回归用例位于 `scripts/check-ui.mjs` 和 `scripts/check-support-ui.mjs`。
+
 ## 检测内容
 
 这些厂商的默认协议是 OpenAI Chat 兼容接口。协议适配使用原厂支持的参数，不要求 OpenAI 特有的响应 ID 前缀，也不把 `temperature=0` 或 `json_schema` 强加给所有型号。检查包括：随机标记基础响应、工具调用及工具结果回传、JSON 对象输出、带正常终止标记的流式输出，以及推理字段/缓存计数的观察。工具往返保留 assistant 消息中的 reasoning_content 与 encrypted_content，不将推理正文写入报告。
@@ -38,4 +51,4 @@
 - [Qwen API](https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions)
 - Muse 使用公开参考库的精确模型基线与 Chat 兼容性检查，没有增加缺少官方依据的版本专属参数断言。
 
-公开指纹库更新至 2026-11-29 发布的 78 模型版本，见 `internal/engine/fingerprintdata/SOURCE.md`。基线仍嵌入本地并校验哈希，运行时不下载、不上传密钥。
+公开指纹库更新至 2026-12-14 发布的 83 模型版本，见 `internal/engine/fingerprintdata/SOURCE.md`。基线仍嵌入本地并校验哈希，运行时不下载、不上传密钥。

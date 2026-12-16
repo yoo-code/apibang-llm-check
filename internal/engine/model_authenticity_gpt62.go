@@ -30,7 +30,7 @@ func nativeGPT62Source(model string) string {
 
 // Shared request controls do not expand GPT-6 Astra's fingerprint eligibility.
 func nativeGPTCapabilityModel(model string) bool {
-	return nativeGPT6AstraModel(model) || nativeGPTSolModel(model) || nativeGPT62Model(model)
+	return nativeGPT6AstraModel(model) || nativeGPTSolModel(model) || nativeGPT62Model(model) || nativeGPT63Model(model)
 }
 
 func (c *NativeModelAuthenticityChecker) gpt62Probes(responses bool) []namedNativeProbe {
@@ -72,18 +72,25 @@ func (c *NativeModelAuthenticityChecker) probeGPT62UnsupportedTier(ctx context.C
 // A relay may validate or normalize parameters before reaching a model. Keep
 // explicit rejection, valid acceptance and unrelated failures distinguishable.
 func (c *NativeModelAuthenticityChecker) probeGPT62UnsupportedParameter(ctx context.Context, input ModelAuthenticityRequest, nonce, parameter, value string) (bool, map[string]any, error) {
+	return c.probeGPTUnsupportedParameter(ctx, input, nonce, parameter, value, nativeGPT62GuideSource)
+}
+
+func (c *NativeModelAuthenticityChecker) probeGPTUnsupportedParameter(ctx context.Context, input ModelAuthenticityRequest, nonce, parameter, value, source string) (bool, map[string]any, error) {
 	protocol := nativeAuthenticityRequestProtocol(input)
 	payload := map[string]any{"model": input.Model}
 	effort := "medium"
 	if parameter == "reasoning_effort" {
 		effort = value
-	} else {
+	} else if parameter != "reasoning.mode" {
 		payload[parameter] = value
 	}
 	if protocol == GenericProtocolOpenAIResponses {
 		payload["input"] = noncePrompt(nonce)
 		payload["max_output_tokens"] = nativeGPT6SolCapabilityMaxTokens
 		payload["reasoning"] = map[string]any{"effort": effort}
+		if parameter == "reasoning.mode" {
+			payload["reasoning"].(map[string]any)["mode"] = value
+		}
 	} else {
 		payload["messages"] = []any{map[string]any{"role": "user", "content": noncePrompt(nonce)}}
 		payload["max_tokens"] = nativeGPT6SolCapabilityMaxTokens
@@ -104,8 +111,12 @@ func (c *NativeModelAuthenticityChecker) probeGPT62UnsupportedParameter(ctx cont
 	if parameter == "reasoning_effort" {
 		nameMentioned = nameMentioned || param == "reasoning.effort" || strings.Contains(message, "reasoning") || strings.Contains(message, "effort")
 	}
+	if parameter == "reasoning.mode" {
+		nameMentioned = nameMentioned || (strings.Contains(message, "reasoning") && strings.Contains(message, "mode"))
+	}
 	rejectionMentioned := strings.Contains(message, "unsupported") || strings.Contains(message, "not support") || strings.Contains(message, "invalid") || strings.Contains(message, "not allowed")
-	rejected := (status == http.StatusBadRequest || status == http.StatusUnprocessableEntity) && nameMentioned && strings.Contains(message, value) && rejectionMentioned
+	valueMentioned := regexp.MustCompile(`\b` + regexp.QuoteMeta(value) + `\b`).MatchString(message)
+	rejected := (status == http.StatusBadRequest || status == http.StatusUnprocessableEntity) && nameMentioned && valueMentioned && rejectionMentioned
 	result := "inconclusive"
 	if rejected {
 		result = "rejected"
@@ -115,11 +126,13 @@ func (c *NativeModelAuthenticityChecker) probeGPT62UnsupportedParameter(ctx cont
 			var response nativeOpenAIResponsesResponse
 			if json.Unmarshal(body, &response) == nil {
 				valid, _ = nativeOpenAIResponsesEnvelope(input, response)
+				valid = valid && strings.TrimSpace(nativeOpenAIResponsesText(response)) == nonce
 			}
 		} else {
 			var response nativeOpenAIResponse
 			if json.Unmarshal(body, &response) == nil {
 				valid, _ = nativeOpenAIEnvelope(input, response)
+				valid = valid && len(response.Choices) > 0 && strings.TrimSpace(nativeOpenAIContent(response.Choices[0].Message.Content)) == nonce
 			}
 		}
 		if valid {
@@ -135,6 +148,6 @@ func (c *NativeModelAuthenticityChecker) probeGPT62UnsupportedParameter(ctx cont
 	}
 	details["conclusive"] = result != "inconclusive"
 	details["evidence_scope"] = "gateway_parameter_validation"
-	details["reference_source"] = nativeGPT62GuideSource
+	details["reference_source"] = source
 	return rejected, details, err
 }

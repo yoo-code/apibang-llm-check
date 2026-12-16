@@ -4,7 +4,7 @@ APIBang（域名：`apibang.cc`，官网网址：<https://apibang.cc>）是一�
 
 本项目是 APIBang 平台的重要组成部分，也是独立、可自托管的中转站模型真实性检测工具。通过自动化实际请求、模型响应分析、模型能力验证及模型指纹特征比对，为中转站模型的真实性与可靠性评估提供证据。Go 检测内核 + 内嵌 Web 页面，可作为 Go 包嵌入项目，也可通过 HTTP API 接入 sub2api、newapi 或其他网关。
 
-项目面向 Claude、GPT、Gemini 等主流模型的检测需求，关注最新模型及热门型号，内置模型目录包含 Claude 系列的 `claude-fable-5-2`、`claude-opus-5-5`，GPT 系列的 `gpt-6.2-astra`、`gpt-6.2-sol`，以及 Gemini 系列的 `gemini-4-carbon`。具体检测能力与指纹基线以[模型覆盖范围](docs/model-support.md)及页面显示为准。结合 APIBang 中转站排行榜与实际检测报告，用户可以从站点表现和模型行为两方面评估中转服务。
+项目面向 Claude、GPT、Gemini 等主流模型的检测需求，关注最新模型及热门型号，内置模型目录包含 Claude 系列的 `claude-fable-5-2`、`claude-opus-5-5`，GPT 系列的 `gpt-6.3-astra`、`gpt-6.2-astra`、`gpt-6.2-sol`，以及 Gemini 系列的 `gemini-4-carbon`。具体检测能力与指纹基线以[模型覆盖范围](docs/model-support.md)及页面显示为准。结合 APIBang 中转站排行榜与实际检测报告，用户可以从站点表现和模型行为两方面评估中转服务。
 
 检测核心由本项目作者开发，最初用于 APIBang 和作者维护的 sub2api 二开版；本项目将其独立，并参考 APIBang 的 `/detection` 页面实现前端。原版 sub2api 不包含这套模型真实性检测功能。支持 Gemini 原生 generateContent / streamGenerateContent、OpenAI Chat Completions、OpenAI Responses 和 Anthropic Messages；不依赖数据库、账号系统或商业服务。
 
@@ -153,7 +153,7 @@ Gemini 3.8 Flash 及已知 Gemini 4 型号默认增加版本检查，和原生�
 
 ## 更多文本模型与未支持型号
 
-已增加 DeepSeek V4/V4.1、GLM 5.3/5.4、Kimi K3/K3.1、Qwen 3.8/4、MiniMax M3/M3.1 和 Muse 的明确型号适配，包含工具往返、JSON 输出、流式检查、推理行为和缓存观察。指纹库更新至 78 模型版本，新增 GLM-5.4 与 Qwen4-Max。
+已增加 DeepSeek V4/V4.1、GLM 5.3/5.4、Kimi K3/K3.1、Qwen 3.8/4、MiniMax M3/M3.1 和 Muse 的明确型号适配，包含工具往返、JSON 输出、流式检查、推理行为和缓存观察。指纹库更新至 83 模型版本，包含 GPT-6.3 Astra、GLM-5.4 与 Qwen4-Max。GPT-6.3 Astra 使用独立指纹和专用协议探针，包含五档推理与 Pro / Ultrafast 参数规则观察，详见[检测覆盖范围](docs/model-support.md#gpt-63-astra)。
 
 输入模型 ID 后，页面会查询实际检测覆盖并显示“支持 / 部分支持 / 暂不支持”的原因。未注册且没有指纹基线的 ID 不再发送探针请求（requests=0），可切换到连通测试。MiniMax-M3、Kimi-K3.1-Pro-Highspeed、DeepSeek-V4-Flash-Vision-Exp、Qwen3.8-2.4T-A95B 有能力检查但暂无独立指纹基线，最终真实性不计分、不判通过。
 

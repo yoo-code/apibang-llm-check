@@ -71,6 +71,10 @@ func resolveGeneralReference(model string, models map[string]string) (string, bo
 	if reference, ok := models[key]; ok {
 		return reference, true
 	}
+	if id := gpt63ReferenceID(model); id != "" {
+		reference, ok := models[referenceModelKey(id)]
+		return reference, ok
+	}
 	if id := gpt62ReferenceID(model); id != "" {
 		reference, ok := models[referenceModelKey(id)]
 		return reference, ok
@@ -103,7 +107,7 @@ func loadGeneralReference() (*lmfpd.Detector, map[string]string, error) {
 			return
 		}
 		bankSum := sha256.Sum256(generalBankBytes)
-		if hex.EncodeToString(bankSum[:]) != "018e4e86ecd316179c48308b7316d32a23aaf96c40db5b551674c137cabc259f" {
+		if hex.EncodeToString(bankSum[:]) != "2622cef66b899c3a4aa1712043915be52b69fb9949ffcc86b88437c76c0da3c4" {
 			generalReference.err = errors.New("fingerprint model catalog checksum mismatch")
 			return
 		}
@@ -262,6 +266,10 @@ func (c *NativeModelAuthenticityChecker) fingerprintEvidence(ctx context.Context
 	result.Checks["requested_model"] = input.Model
 	if gpt62ReferenceID(input.Model) != "" && nativeAuthenticityRequestProtocol(input) != "anthropic" {
 		result.Checks["sampling_profile"] = "gpt-6.2-low-numeric-v1"
+		result.Checks["reasoning_effort"] = "low"
+	}
+	if gpt63ReferenceID(input.Model) != "" && nativeAuthenticityRequestProtocol(input) != "anthropic" {
+		result.Checks["sampling_profile"] = "gpt-6.3-low-numeric-v1"
 		result.Checks["reasoning_effort"] = "low"
 	}
 	if nativeFable52Model(input.Model) {
@@ -505,7 +513,7 @@ func (c *NativeModelAuthenticityChecker) fingerprintSample(ctx context.Context, 
 	}
 	// Match the enrolled low-effort reference configuration without disabling
 	// Fable 5.2's mandatory adaptive thinking. Never change the routed model ID.
-	if nativeFable52Model(input.Model) || (gpt62ReferenceID(input.Model) != "" && protocol != "anthropic") {
+	if nativeFable52Model(input.Model) || ((gpt62ReferenceID(input.Model) != "" || gpt63ReferenceID(input.Model) != "") && protocol != "anthropic") {
 		switch protocol {
 		case "anthropic":
 			payload["thinking"] = map[string]any{"type": "adaptive"}

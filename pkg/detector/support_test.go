@@ -42,10 +42,36 @@ func TestUnsupportedModelsAndProtocolsMakeNoUpstreamCalls(t *testing.T) {
 	for _, tc := range []struct {
 		model    string
 		protocol Protocol
-	}{{"unknown-route", Auto}, {"qwen4-max", OpenAIResponses}, {"minimax-m3", Gemini}} {
+	}{{"unknown-route", Auto}, {"qwen4-max", OpenAIResponses}, {"minimax-m3", Gemini}, {"gpt-6.3-astra-healthcare", Auto}, {"gpt-6.3-astra", Gemini}, {"gpt-6.3-astra", AnthropicMessages}} {
 		result, err := d.Check(t.Context(), Request{BaseURL: server.URL, APIKey: "test-key", Model: tc.model, Protocol: tc.protocol})
 		if err != nil || result.Status != "unknown" || result.Requests != 0 || result.Score != nil || result.Scope != "unsupported" {
 			t.Fatal(result, err)
+		}
+	}
+}
+
+func TestGPT63Coverage(t *testing.T) {
+	for _, model := range []string{"gpt-6.3-astra", "openai/gpt-6.3-astra", "models/gpt-6.3-astra-20261211", "openai.responses/gpt-6.3-astra-2026-12-11"} {
+		if r := normalize(Request{Model: model}); r.Protocol != OpenAIResponses || r.Model != model {
+			t.Fatal("automatic protocol or routed model changed", r)
+		}
+		for _, protocol := range []Protocol{Auto, OpenAIResponses, OpenAIChat} {
+			s, err := ModelSupport(model, protocol)
+			if err != nil || s.Level != "supported" || s.ReferenceModel != "gpt-6.3-astra" || s.Profile != "gpt-6.3-astra-v1" || s.Protocol != OpenAIResponses || !s.ProtocolSupported {
+				t.Fatal(model, protocol, s, err)
+			}
+		}
+	}
+	for _, model := range []string{"gpt-6.3-astra-20270101", "gpt-6.3-astra-high"} {
+		s, err := ModelSupport(model, Auto)
+		if err != nil || s.Level != "partial" || s.ReferenceModel != "" || s.Reason != "reference_missing" {
+			t.Fatal("unregistered reference scored", model, s, err)
+		}
+	}
+	for _, protocol := range []Protocol{AnthropicMessages, Gemini} {
+		s, err := ModelSupport("gpt-6.3-astra", protocol)
+		if err != nil || s.ProtocolSupported || s.Reason != "profile_protocol_not_supported" || !strings.Contains(s.Description, "Responses") {
+			t.Fatal("wrong protocol coverage", s, err)
 		}
 	}
 }

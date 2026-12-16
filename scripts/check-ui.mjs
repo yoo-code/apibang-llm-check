@@ -45,7 +45,7 @@ try{
  await page.locator('#model-help').filter({hasText:/模型目录 \d+ 项/}).waitFor();
  assert.equal(await page.locator('select,datalist').count(),0);
  assert.ok(await page.evaluate(()=>Boolean(document.getElementById('model').compareDocumentPosition(document.getElementById('protocol')) & Node.DOCUMENT_POSITION_FOLLOWING)));
- for(const [model,expected] of [['claude-opus-5-5','anthropic_messages'],['gpt-6.2-astra','openai_responses'],['openai/gpt-6.2-sol','openai_responses'],['models/o3','openai_responses'],['google/gemini-4-carbon','gemini'],['deepseek-v4-pro','openai_chat'],['unknown-custom-model','openai_chat']]) {
+ for(const [model,expected] of [['claude-opus-5-5','anthropic_messages'],['gpt-6.3-astra','openai_responses'],['gpt-6.2-astra','openai_responses'],['openai/gpt-6.2-sol','openai_responses'],['models/o3','openai_responses'],['google/gemini-4-carbon','gemini'],['deepseek-v4-pro','openai_chat'],['unknown-custom-model','openai_chat']]) {
   await page.locator('#model').fill(model);await page.locator('#model').press('Escape');
   assert.equal(await page.locator('#protocol').getAttribute('data-value'),expected);
  }
@@ -58,13 +58,13 @@ try{
  await page.locator('[data-mode=authenticity]').click();
  assert.equal(await page.locator('#protocol').getAttribute('data-value'),'openai_chat');
 
- for (const id of ['claude-fable-5-2','gpt-6.2-astra','gpt-6.2-sol','gemini-4-carbon','gemini-4-argon','gemini-4-neon','gemini-4-hydrogen']) {
+ for (const id of ['claude-fable-5-2','gpt-6.3-astra','gpt-6.2-astra','gpt-6.2-sol','gemini-4-carbon','gemini-4-argon','gemini-4-neon','gemini-4-hydrogen']) {
   await page.locator('#model').fill(id);
   await page.locator(`#model-options .combo-option[data-value="${id}"]`).waitFor();
   assert.equal(await page.locator('#model-options .combo-option').first().getAttribute('data-value'),id);
  }
  await page.locator('#model').fill('gpt');
- assert.ok((await page.locator('#model-options .combo-option').first().getAttribute('data-value')).startsWith('gpt-6.2-'));
+ assert.ok((await page.locator('#model-options .combo-option').first().getAttribute('data-value')).startsWith('gpt-6.3-'));
  await page.locator('#model').press('Escape');
 
  assert.equal(await page.locator('#api-key').getAttribute('type'),'text');

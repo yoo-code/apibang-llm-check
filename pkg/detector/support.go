@@ -46,6 +46,9 @@ func ModelSupport(model string, protocol Protocol) (Support, error) {
 	}
 	if !s.ProtocolSupported {
 		s.Description = "该型号的专用检测使用 OpenAI Chat 协议，请切换请求协议后检测。"
+		if s.Protocol == OpenAIResponses {
+			s.Description = "该型号的专用检测支持 OpenAI Responses 和 Chat 协议，推荐切换为 Responses 后检测。"
+		}
 	}
 	return s, nil
 }

@@ -121,10 +121,15 @@ func LookupDetectionSupport(model, protocol string) (DetectionSupport, error) {
 		if strings.HasPrefix(strings.ToLower(model), "claude-") || strings.HasPrefix(strings.ToLower(model), "anthropic/claude-") {
 			s.Protocol = GenericProtocolAnthropicMessages
 		}
-		if nativeGPT62Model(model) || nativeGPT61SolModel(model) || UsesSpecializedAuthenticity(model) {
+		if nativeGPT63Model(model) || nativeGPT62Model(model) || nativeGPT61SolModel(model) || UsesSpecializedAuthenticity(model) {
 			s.Profile = "native-model-probes"
 			s.Level = "partial"
 			s.Reason = "reference_missing"
+		}
+		if nativeGPT63Model(model) {
+			s.Profile = "gpt-6.3-astra-v1"
+			s.Protocol = GenericProtocolOpenAIResponses
+			s.ProtocolSupported = protocol == "" || protocol == "auto" || protocol == GenericProtocolOpenAIChat || protocol == GenericProtocolOpenAIResponses
 		}
 		if _, ok := geminiVersion(model); ok {
 			s.Profile = "gemini-native-v2"

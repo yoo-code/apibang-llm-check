@@ -71,6 +71,9 @@ func TestGeneralFingerprintUsesGuardedTransportAcrossProtocols(t *testing.T) {
 	numbers := strings.Join(output, " ")
 	for _, tc := range []struct{ model, protocol, path string }{
 		{"gpt-6.2-astra", "openai_responses", "/v1/responses"},
+		{"gpt-6.3-astra", "openai_responses", "/v1/responses"},
+		{"openai/gpt-6.3-astra-20261211", "openai_responses", "/v1/responses"},
+		{"gpt-6.3-astra", "openai_chat", "/v1/chat/completions"},
 		{"openai/gpt-6.2-sol-20261117", "openai_responses", "/v1/responses"},
 		{"gpt-6.2-sol", "openai_chat", "/v1/chat/completions"},
 		{"gpt-6.2-astra", "openai_chat", "/v1/chat/completions"},
@@ -96,7 +99,7 @@ func TestGeneralFingerprintUsesGuardedTransportAcrossProtocols(t *testing.T) {
 					if body["thinking"] != nil || body["reasoning_effort"] != "low" {
 						t.Error("Kimi numeric probe must use supported low effort without disabling thinking")
 					}
-				} else if nativeFable52Model(tc.model) || gpt62ReferenceID(tc.model) != "" {
+				} else if nativeFable52Model(tc.model) || (gpt62ReferenceID(tc.model) != "" || gpt63ReferenceID(tc.model) != "") {
 					if body["temperature"] != nil || body["top_p"] != nil || body["top_k"] != nil {
 						t.Error("unexpected sampling controls for low-effort reference")
 					}
@@ -124,7 +127,7 @@ func TestGeneralFingerprintUsesGuardedTransportAcrossProtocols(t *testing.T) {
 					if body["max_output_tokens"] != float64(2048) {
 						t.Error("missing token cap")
 					}
-				} else if gpt62ReferenceID(tc.model) != "" {
+				} else if gpt62ReferenceID(tc.model) != "" || gpt63ReferenceID(tc.model) != "" {
 					if body["max_completion_tokens"] != float64(2048) || body["max_tokens"] != nil {
 						t.Error("invalid GPT-6.2 Chat token cap")
 					}
@@ -165,6 +168,9 @@ func TestGeneralFingerprintUsesGuardedTransportAcrossProtocols(t *testing.T) {
 			}
 			if id := gpt62ReferenceID(tc.model); id != "" && (result.Checks["reference_model"] != id || result.Checks["reasoning_effort"] != "low") {
 				t.Fatalf("incorrect GPT-6.2 reference: %v", result.Checks)
+			}
+			if id := gpt63ReferenceID(tc.model); id != "" && (result.Checks["reference_model"] != id || result.Checks["sampling_profile"] != "gpt-6.3-low-numeric-v1") {
+				t.Fatalf("incorrect GPT-6.3 reference/profile: %v", result.Checks)
 			}
 			if tc.model == "qwen3.8-max" {
 				if result.Checks["reference_model"] != "qwen3.8-max-0902" || result.Checks["requested_model"] != tc.model || result.Checks["reference_alias"] != true {

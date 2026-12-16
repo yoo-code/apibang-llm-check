@@ -26,7 +26,7 @@ import (
 )
 
 const (
-	nativeAuthenticityTestVersion      = "native-go-v33"
+	nativeAuthenticityTestVersion      = "native-go-v34"
 	nativeJuiceFingerprintVersion      = "codex-juice-eval-community-v1"
 	nativeJuiceFingerprintSource       = "https://github.com/Leeiio/codex-juice-eval/blob/main/README.zh-CN.md"
 	nativeGPT6AstraRoutingSource       = "https://github.com/Jxbbbbbyan/GPT-6-Astra-routing-auto-test"
@@ -311,6 +311,11 @@ func (c *NativeModelAuthenticityChecker) check(ctx context.Context, input ModelA
 		checks["identity_verified"] = false
 		checks["assessment_scope"] = "capability_and_protocol"
 		checks["identity_limitation"] = "No calibrated GPT-6.2 fingerprint or provider attestation; passing probes does not prove Astra or Sol model identity."
+	}
+	if nativeGPT63Model(input.Model) {
+		checks["reference_source"] = nativeGPT63Source
+		checks["identity_verified"] = false
+		checks["assessment_scope"] = "capability_and_protocol"
 	}
 	result := ModelAuthenticityResult{
 		Score: score, Status: status, Checks: checks,
@@ -619,7 +624,7 @@ func nativeResolvedProbeWeight(probe namedNativeProbe) int {
 }
 
 func nativeApplyAstraProbeWeights(model, protocol string, deep bool, probes []namedNativeProbe) []namedNativeProbe {
-	if nativeGPT61SolModel(model) || nativeGPT62Model(model) {
+	if nativeGPT61SolModel(model) || nativeGPT62Model(model) || nativeGPT63Model(model) {
 		return probes // These models assign their own capability and auxiliary weights.
 	}
 	if !nativeGPT6AstraModel(model) && !nativeGPT6SolModel(model) && !nativeGrokModel(model) {
@@ -795,6 +800,9 @@ func (c *NativeModelAuthenticityChecker) anthropicProbes(model string) []namedNa
 }
 
 func (c *NativeModelAuthenticityChecker) openAIProbes(model string) []namedNativeProbe {
+	if nativeGPT63Model(model) {
+		return c.gpt63Probes(false)
+	}
 	if nativeGPT62Model(model) {
 		return c.gpt62Probes(false)
 	}
@@ -832,6 +840,9 @@ func (c *NativeModelAuthenticityChecker) openAIProbes(model string) []namedNativ
 }
 
 func (c *NativeModelAuthenticityChecker) openAIResponsesProbes(model string) []namedNativeProbe {
+	if nativeGPT63Model(model) {
+		return c.gpt63Probes(true)
+	}
 	if nativeGPT62Model(model) {
 		return c.gpt62Probes(true)
 	}
@@ -1053,7 +1064,7 @@ func nativeGPT6AstraNoReliableCutoff(text string) bool {
 }
 
 func nativeOpenAIResponsesCapabilityEffort(model string) string {
-	if nativeGPTSolModel(model) || nativeGPT62Model(model) {
+	if nativeGPTSolModel(model) || nativeGPT62Model(model) || nativeGPT63Model(model) {
 		return "medium"
 	}
 	if nativeGPT6AstraModel(model) || nativeGrokModel(model) {
@@ -1083,7 +1094,7 @@ func nativeGrokModel(model string) bool {
 }
 
 func nativeGrokReasoningEfforts(model string) []string {
-	if nativeGPTSolModel(model) || nativeGPT62Model(model) {
+	if nativeGPTSolModel(model) || nativeGPT62Model(model) || nativeGPT63Model(model) {
 		return []string{"low", "medium", "high", "xhigh", "max"}
 	}
 	if nativeGPT6AstraModel(model) {
@@ -1107,7 +1118,7 @@ func nativeGrokInvalidReasoningEffort(model string) string {
 }
 
 func nativeOpenAIResponsesCapabilityMaxTokens(model string, fallback int) int {
-	if (nativeGPTSolModel(model) || nativeGPT62Model(model)) && fallback < nativeGPT6SolCapabilityMaxTokens {
+	if (nativeGPTSolModel(model) || nativeGPT62Model(model) || nativeGPT63Model(model)) && fallback < nativeGPT6SolCapabilityMaxTokens {
 		return nativeGPT6SolCapabilityMaxTokens
 	}
 	if nativeGrokModel(model) && fallback < nativeGrokCapabilityMaxTokens {
@@ -2641,14 +2652,14 @@ func nativeLongContextPromptBytes(marker string, targetBytes int) string {
 func (c *NativeModelAuthenticityChecker) probeOpenAIResponsesLongContext(ctx context.Context, input ModelAuthenticityRequest, nonce string) (bool, map[string]any, error) {
 	marker := "CTX_" + nonce
 	targetBytes := nativeLongContextProbeBytes
-	if nativeGPTSolModel(input.Model) || nativeGPT62Model(input.Model) {
+	if nativeGPTSolModel(input.Model) || nativeGPT62Model(input.Model) || nativeGPT63Model(input.Model) {
 		targetBytes = nativeGPT6SolLongContextProbeBytes
 	} else if nativeGrokModel(input.Model) {
 		targetBytes = nativeGrokLongContextProbeBytes
 	}
 	if deep, _ := ctx.Value(nativeAuthenticityDepthContextKey{}).(bool); deep {
 		targetBytes = nativeDeepLongContextProbeBytes
-		if nativeGPTSolModel(input.Model) || nativeGPT62Model(input.Model) {
+		if nativeGPTSolModel(input.Model) || nativeGPT62Model(input.Model) || nativeGPT63Model(input.Model) {
 			targetBytes = nativeGPT6SolDeepContextProbeBytes
 		} else if nativeGrokModel(input.Model) {
 			targetBytes = nativeGrokDeepContextProbeBytes
@@ -3561,6 +3572,7 @@ func (c *NativeModelAuthenticityChecker) probeOpenAITool(ctx context.Context, in
 	if nativeClaudeRequiresAutoToolChoice(input.Model) {
 		payload["tool_choice"] = "auto"
 	}
+	nativeApplyAstraChatCapabilityControls(input.Model, payload)
 	var response nativeOpenAIResponse
 	status, body, err := c.post(ctx, input, "openai", payload, &response)
 	if err != nil {
@@ -3927,7 +3939,7 @@ func nativeSanitizeOpenAIPayload(input ModelAuthenticityRequest, protocol string
 	if !ok {
 		return payload
 	}
-	if maxTokens, ok := body["max_tokens"]; nativeGPT62Model(input.Model) && protocol == "openai" && ok {
+	if maxTokens, ok := body["max_tokens"]; (nativeGPT62Model(input.Model) || nativeGPT63Model(input.Model)) && protocol == "openai" && ok {
 		body["max_completion_tokens"] = maxTokens
 		delete(body, "max_tokens")
 	}
@@ -4011,6 +4023,12 @@ func nativeModelMatches(requested, returned string) bool {
 	returned = nativeComparableModelID(returned)
 	if requested == "" || returned == "" {
 		return false
+	}
+	if nativeGPT63Model(requested) != nativeGPT63Model(returned) {
+		return false
+	}
+	if gpt63ReferenceID(requested) != "" && gpt63ReferenceID(returned) != "" {
+		return true // Base and the enrolled snapshot, including ISO date spelling.
 	}
 	if nativeGPT62Model(requested) || nativeGPT62Model(returned) {
 		if nativeGPT62ModelID(requested) != nativeGPT62ModelID(returned) {
